@@ -312,6 +312,15 @@
  * experiments look polished without any additional styles.
  */
 /* Container holding jsPsych content */
+
+body {
+  background-color: #000000; 
+  color: #ffffff;
+}
+
+
+
+
 .jspsych-display-element {
   display: flex;
   flex-direction: column;
