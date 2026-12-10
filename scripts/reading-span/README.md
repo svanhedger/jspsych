@@ -1,37 +1,81 @@
 # Reading Span
 
-## Task Description
-This is a jsPsych implementation of the popular 
-automated reading span task, which is one of 
-several 'complex span' assessments of working 
-memory. Participants read sentences and determine
-whether or not they make sense. This sentence
-task is interleaved with a letter memory task,
-in which a single letter is presented on the 
-screen. Participants go through this interleaved
-sentence/letter process anywhere from 3-7 times
-on a trial.
+A "complex span" measure of working memory. Participants read sentences and judge whether each one makes sense, and between sentences they see letters to remember. At the end of each set they recall the letters **in order**. They should keep their sentence accuracy at 85% or higher.
 
-Then, participants must recall the letter string
-IN ORDER to the best of their ability. Participants
-are also encouraged to keep their sentence accuracy
-above 85%, keeping in line with prior research.
+- **Try it:** <https://svanhedger.github.io/jspsych/scripts/reading-span/>
+- **Takes:** about 20 to 25 minutes with the practice
+- **Built with:** jsPsych 8, loaded from a CDN. There is nothing to install.
 
-References:
-Daneman, M., & Carpenter, P.A. (1980). Individual differences in WM and reading. Journal of Verbal Learning and Verbal Behavior, 19, 450–466.
-Conway, A. R. A., Kane, M. J., Bunting, M. F., Hambrick, D. Z., Wilhelm, O., & Engle, R. W. (2005). Working memory span tasks: A methodological review and user's guide. Psychonomic Bulletin and Review, 12, 769 - 786.
+## How it works
 
+1. **Letter practice:** 4 short sets of letters on their own (2 to 3 letters).
+2. **Sentence practice:** 15 sentences on their own, with feedback. This also measures how long the participant takes to read a sentence.
+3. **Combined practice:** 3 sets of 2 sentence/letter pairs.
+4. **Main task:** 15 sets, 3 each of 3, 4, 5, 6 and 7 letters, in random order (75 sentences).
 
-## Notes about Script
-The script is easily customizable. For example, it is 
-easy to use participants' mean response times in the 
-sentence reading practice to calibrate a time-out window
-in the main assessment. Please see the comments in the 
-rspan.js file for additional customizations.
+In the combined practice and main task, each sentence has a time limit. By default it is the participant's mean reading time in the sentence practice plus 2.5 SD (Unsworth et al., 2005). A sentence that runs out of time skips the TRUE/FALSE question and counts as a sentence error. After each set, participants see which letters they got right and their running sentence accuracy.
 
-## Using the Script
-The script outputs 'rspan_final' which should be added to the experiment timeline
-in the main html file -- e.g., timeline.push(rspan_final);
+## Using it
 
+1. Download this folder. On GitHub, use **Code → Download ZIP** on the repository, or copy just this folder.
+2. Open `index.html` in a browser to try it.
+3. Change the task in `settings.js`:
 
-##### Stephen Van Hedger, May 2020
+| Setting | What it does | Default |
+|---|---|---|
+| `setSizes` | Letters per set in the main task | `[3, 4, 5, 6, 7]` |
+| `setsPerSize` | Sets of each size | `3` |
+| `letterPractice`, `sentencePractice`, `combinedPractice` | Turn each practice block on or off | `true` |
+| `sentenceTimeLimit` | `"calibrated"` (mean + 2.5 SD of practice reading times) or a fixed time in ms, e.g. `10000` | `"calibrated"` |
+| `letterDuration` | How long each letter is shown (ms) | `1000` |
+| `accuracyTarget` | Sentence accuracy participants should stay above (%) | `85` |
+| `showSentenceAccuracy` | Show running sentence accuracy after each set | `true` |
+
+4. The sentences are in `sentences.js`, so you can swap in your own (for example, in another language). The main list needs one sentence per letter: 81 with the default settings.
+5. **Saving data:** the demo offers a CSV download to the participant's own computer. For a real study, replace the `save` step in `index.html` with your own method, such as your server, JATOS, Pavlovia or Cognition.run.
+
+### Adding it to your own experiment
+
+```js
+const rspan = createReadingSpan(jsPsych, SETTINGS, PRACTICE_SENTENCES, MAIN_SENTENCES);
+timeline.push(...rspan.timeline);
+```
+
+`rspan.summary()` returns the scores used on the summary screen.
+
+## Data
+
+The saved CSV has one row per sentence (`task` = `rspan-sentence`) and one row per letter set (`task` = `rspan-recall`). `phase` says which part of the task each row comes from: `letter-practice`, `sentence-practice`, `combined-practice` or `main`.
+
+| Column | Meaning |
+|---|---|
+| `set_number` | Set within the phase |
+| `sentence`, `makes_sense` | The sentence and whether it makes sense |
+| `read_rt` | Time spent reading the sentence (ms; empty if it timed out) |
+| `time_limit` | Reading time limit for that sentence (ms) |
+| `timed_out` | `true` if the reading time ran out |
+| `judgment`, `correct` | The participant's answer and whether it was right |
+| `rt` | Sentence rows: time to answer TRUE/FALSE. Set rows: time on the recall screen |
+| `set_size`, `presented`, `answer` | Letters shown and entered (`_` = skipped) |
+| `letters_correct`, `all_correct` | Letters recalled in the right place, and whether all were |
+| `sentence_accuracy` | Running sentence accuracy (%) at the end of the set |
+
+Two scores are common (Conway et al., 2005). The **absolute score** adds up the set sizes of sets recalled perfectly. The **total score** counts every letter recalled in the right place. Many labs only keep participants with at least 85% sentence accuracy.
+
+## Files
+
+- `index.html` runs the task, then shows the results and save screens
+- `settings.js` holds the settings above
+- `sentences.js` holds the practice and main sentences
+- `rspan.js` is the task itself
+- `style.css` controls how the task looks
+
+## References
+
+Conway, A. R. A., Kane, M. J., Bunting, M. F., Hambrick, D. Z., Wilhelm, O., & Engle, R. W. (2005). Working memory span tasks: A methodological review and user's guide. *Psychonomic Bulletin & Review, 12*, 769–786.
+
+Daneman, M., & Carpenter, P. A. (1980). Individual differences in working memory and reading. *Journal of Verbal Learning and Verbal Behavior, 19*, 450–466.
+
+Unsworth, N., Heitz, R. P., Schrock, J. C., & Engle, R. W. (2005). An automated version of the operation span task. *Behavior Research Methods, 37*, 498–505.
+
+Stephen Van Hedger. First version May 2020; updated for jsPsych 8 in December 2026.

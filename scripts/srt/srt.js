@@ -1,170 +1,153 @@
-/************************************/
-/***** Sentence Repetition Test *****/
-/************************************/
+/* =====================================================================
+   SENTENCE REPETITION TEST: TASK
+   The Sentence Repetition Test (SRT), also known as the Sentence Memory
+   Test. Participants hear sentences that grow from 1 to 26 syllables and
+   type back each one. It taps linguistic knowledge and working memory.
+   The usual score is the longest sentence (in syllables) repeated
+   exactly; the proportion of words recalled is a secondary measure.
 
-/*
-Description: The Sentence Repetition Test (SRT), also known as the Sentence Memory Test,
-involves repeating (in this case, typing) back speech tokens of increasing numbers of syllables.
-The test starts with just a single syllable ('look') and progresses to 26 syllables. The
-typical scoring is the maximum syllable length able to be successfully recalled. We also have
-coded the proportion of correctly identified words as a secondary measure.
+   createSRT(jsPsych, SETTINGS, SRT_SENTENCES) returns a timeline you can
+   push onto your own experiment, and a summary() function.
 
-The SRT taps linguistic knowledge and working memory.
+   Reference: Spreen, O., & Benton, A. L. (1969, 1977). Neurosensory
+   Center Comprehensive Examination for Aphasia. Victoria, BC:
+   University of Victoria, Neuropsychology Laboratory.
+   Stephen Van Hedger. First version 2020; jsPsych 8 version 2026.
+   ===================================================================== */
 
-Reference: Spreen, O., & Benton, A.L. (1969, 1977). Neurosensory Center Comprehensive Examination for Aphasia. Victoria, B.C.: University of Victoria, Neuropsychology Laboratory
-*/
+function createSRT(jsPsych, S, sentences) {
+  let index = 0;       // which sentence is next
+  let missesInRow = 0;
+  let stopped = false;
+  let typed = "";
 
+  // Lower case, straight apostrophes, no other punctuation
+  const words = (text) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
 
-var SRT_proc = [
-{SRTstim: 'SRT/srt_01.mp3', SRTcorrect: "look", syllables: 1},
-{SRTstim: 'SRT/srt_02.mp3', SRTcorrect: "come here", syllables: 2},
-{SRTstim: 'SRT/srt_03.mp3', SRTcorrect: "help yourself", syllables: 3},
-{SRTstim: 'SRT/srt_04.mp3', SRTcorrect: "bring the table", syllables: 4},
-{SRTstim: 'SRT/srt_05.mp3', SRTcorrect: "summer is coming", syllables: 5},
-{SRTstim: 'SRT/srt_06.mp3', SRTcorrect: "the iron was quite hot", syllables: 6},
-{SRTstim: 'SRT/srt_07.mp3', SRTcorrect: "the birds were singing all day", syllables: 7},
-{SRTstim: 'SRT/srt_08.mp3', SRTcorrect: "the paper was under the chair", syllables: 8},
-{SRTstim: 'SRT/srt_09.mp3', SRTcorrect: "the sun was shining throughout the day", syllables: 9},
-{SRTstim: 'SRT/srt_10.mp3', SRTcorrect: "he entered about eight o'clock that night", syllables: 10},
-{SRTstim: 'SRT/srt_11.mp3', SRTcorrect: "the pretty house on the mountain seemed empty", syllables: 11},
-{SRTstim: 'SRT/srt_12.mp3', SRTcorrect: "the lady followed the path down the hill toward home", syllables: 13},
-{SRTstim: 'SRT/srt_13.mp3', SRTcorrect: "the island in the ocean was first noticed by the young boy", syllables: 15},
-{SRTstim: 'SRT/srt_14.mp3', SRTcorrect: "the distance between these two cities is too far to travel by car", syllables: 17},
-{SRTstim: 'SRT/srt_15.mp3', SRTcorrect: "a judge here knows the law better than those people who must appear before him", syllables: 19},
-{SRTstim: 'SRT/srt_16.mp3', SRTcorrect: "there is a new method in making steel which is far better than that used before", syllables: 20},
-{SRTstim: 'SRT/srt_17.mp3', SRTcorrect: "this nation has a good government which gives us many freedoms not known in times past", syllables: 21},
-{SRTstim: 'SRT/srt_18.mp3', SRTcorrect: "the friendly man told us the directions to the modern building where we could find the club", syllables: 22},
-{SRTstim: 'SRT/srt_19.mp3', SRTcorrect: "the king knew how to rule his country so that his people would show respect for his government", syllables: 23},
-{SRTstim: 'SRT/srt_20.mp3', SRTcorrect: "yesterday he said that he would be near the village station before it was time for the train to come", syllables: 24},
-{SRTstim: 'SRT/srt_21.mp3', SRTcorrect: "his interest in the problem increased each time that he looked at the report which lay on the table", syllables: 25},
-{SRTstim: 'SRT/srt_22.mp3', SRTcorrect: "riding his black horse the general came to the scene of the battle and began shouting at his brave men", syllables: 26},
-];
+  function editDistance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  const same = (a, b) => a === b || (S.spellingTolerance > 0 && b.length >= 4 && editDistance(a, b) <= S.spellingTolerance);
 
-var SRTSelectionIndex = 0;
-var SRT_max;
-var SRT_mean = [];
+  // Words recalled in the right order = longest common subsequence
+  function inOrder(answer, target) {
+    const d = Array.from({ length: answer.length + 1 }, () => Array(target.length + 1).fill(0));
+    for (let i = 1; i <= answer.length; i++)
+      for (let j = 1; j <= target.length; j++)
+        d[i][j] = same(answer[i - 1], target[j - 1]) ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
+    return d[answer.length][target.length];
+  }
+  // Words recalled in any order (each answer word used once)
+  function anyOrder(answer, target) {
+    const left = answer.slice();
+    let n = 0;
+    for (const t of target) { const k = left.findIndex((a) => same(a, t)); if (k >= 0) { n++; left.splice(k, 1); } }
+    return n;
+  }
 
-///push to preloading folder
-var SRT_AUDIO = [];
-for(var i=0; i<SRT_proc.length; i++){
-	SRT_AUDIO.push(SRT_proc[i].SRTstim);
-}
+  const current = () => sentences[index];
 
+  const preload = { type: jsPsychPreload, audio: sentences.map((s) => S.soundFolder + s.file) };
 
-var SRT_intro = {
-	type: "html-button-response",
-	stimulus: "<p>You will now complete a <b>sentence repetition task</b>.</p><p>On each trial, you will hear a spoken sentence. You will then have to type back what you heard.</br>" +
-			  "The task becomes progressively harder. The first sentences consist of just one or two words. The final sentences consist of up to 20 words.</p><p>It is not expected that you will be able to " +
-			  "perfectly recall every sentence. However, we ask that you try your best.There are 22 sentences in total.</p>",
-	choices: ['BEGIN'],
-	post_trial_gap: 250,
-	button_html: '<button class="buttonStyle">%choice%</button>'
-};
+  const intro = {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `<div class="srt-text"><h1>Sentence repetition</h1>
+      <p>On each trial you will hear a spoken sentence. Then type back exactly what you heard.</p>
+      <p>The sentences get longer as you go: the first is a single word, and the last ones have about 20 words.
+      Nobody is expected to recall every sentence perfectly, but please try your best.
+      Each sentence plays only once. There are ${sentences.length} sentences.</p>
+      <p>Please turn your sound on.</p></div>`,
+    choices: ["Begin"],
+  };
 
+  const ready = {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: () => `<p class="srt-text" style="text-align:center">Sentence ${index + 1} of ${sentences.length}</p>`,
+    choices: ["Play sentence"],
+    post_trial_gap: 250,
+  };
 
-var SRT_preparation = {
-	type: "html-button-response",
-	stimulus: function(){var srttrial = SRTSelectionIndex + 1; return  '<p>Trial ' + srttrial + ' of ' + SRT_proc.length + '</p>';},
-	choices: ['Begin'],
-	post_trial_gap: 250,
-	button_html: '<button class="buttonStyle">%choice%</button>'
-};
+  const listen = {
+    type: jsPsychAudioKeyboardResponse,
+    stimulus: () => S.soundFolder + current().file,
+    prompt: '<p class="srt-listen" aria-label="Listening">&#128266;</p><p>Listen…</p>',
+    choices: "NO_KEYS",
+    trial_ends_after_audio: true,
+    post_trial_gap: 250,
+  };
 
+  const respond = {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: `<p>Type exactly what you heard. Capital letters and punctuation do not matter; please spell as accurately as you can.</p>
+      <input type="text" class="srt-answer" autocomplete="off" spellcheck="false" aria-label="Your answer">
+      <p class="srt-hint">Press <b>Enter</b> or click <b>Submit</b> when you are done.</p>`,
+    choices: ["Submit"],
+    on_load: () => {
+      const box = document.querySelector(".srt-answer");
+      box.focus();
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); document.querySelector("#jspsych-html-button-response-btngroup button").click(); }
+      });
+      // remember what was typed, since the box is removed when the trial ends
+      typed = "";
+      box.addEventListener("input", () => { typed = box.value; });
+    },
+    on_finish: (data) => {
+      const s = current();
+      const target = words(s.sentence);
+      const answer = words(typed);
+      const ordered = inOrder(answer, target);
+      const exact = answer.length === target.length && ordered === target.length;
+      Object.assign(data, {
+        task: "srt-response",
+        sentence_number: index + 1,
+        syllables: s.syllables,
+        sentence: s.sentence,
+        answer: typed.trim(),
+        n_words: target.length,
+        words_in_order: ordered,
+        words_any_order: anyOrder(answer, target),
+        correct: exact,
+      });
+      missesInRow = exact ? 0 : missesInRow + 1;
+      index += 1;
+      if (S.stopAfterMisses > 0 && missesInRow >= S.stopAfterMisses) stopped = true;
+    },
+  };
 
-var SRT_presentation = {
-	type: "audio-keyboard-response",
-	stimulus: function(){ return  SRT_proc[SRTSelectionIndex].SRTstim;},
-	trial_ends_after_audio: true,
-	response_ends_trial: false,
-	post_trial_gap: 250
-};
+  const loop = {
+    timeline: [ready, listen, respond],
+    loop_function: () => index < sentences.length && !stopped,
+  };
 
+  const finished = {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: '<p class="srt-text">That\'s the end of the sentence repetition task. Thank you!</p>',
+    choices: ["Continue"],
+  };
 
-var SRT_response = {
-	type: "survey-text",
-	questions: [{prompt: "", rows: 2, columns: 40}],
-	post_trial_gap: 250,
-	preamble: "<p>To the best of your ability, please type back exactly what you just heard.</br>Do not worry about capitalization. Please try your best to spell as accurately as possible.</p>",
-	on_finish: function(data){
-		var answer = JSON.parse(jsPsych.data.get().last(1).values()[0].responses).Q0; //this is the extracted string they typed
-		var correctSRT = SRT_proc[SRTSelectionIndex].SRTcorrect;
+  // Results for the summary screen
+  function summary() {
+    const all = jsPsych.data.get().filter({ task: "srt-response" });
+    const ok = all.filter({ correct: true });
+    const bands = [[1, 5], [6, 11], [13, 19], [20, 26]].map(([lo, hi]) => {
+      const d = all.filterCustom((t) => t.syllables >= lo && t.syllables <= hi);
+      return { label: `${lo}–${hi}`, sentences: d.count(), exact: d.filter({ correct: true }).count(),
+        words: d.count() ? d.select("words_in_order").sum() / d.select("n_words").sum() : NaN };
+    }).filter((b) => b.sentences > 0);
+    return {
+      sentences: all.count(),
+      exact: ok.count(),
+      maxSyllables: ok.count() ? ok.select("syllables").max() : 0,
+      wordsInOrder: all.count() ? all.select("words_in_order").sum() / all.select("n_words").sum() : 0,
+      bands,
+    };
+  }
 
-		var answerNew = answer.split('.').join(""); //remove period punctuation
-		answerNew = answerNew.split(',').join(""); //remove comma punctuation
-
-		var answer_parsed = answerNew.split(" "); //split typed-in answer based on space
-		var correctSRT_parsed = correctSRT.split(" "); //split correct answer based on space
-		var SRT_array = []; //array for holding final arrays of 1s and 0s (correct/incorrect)
-
-		var TEST = correctSRT_parsed.filter(value => answer_parsed.includes(value));
-
-		for (i = 0; i < correctSRT_parsed.length; i++) {
-		  if (typeof answer_parsed[i] == 'undefined') {
-				var temp_SRT = ['xxx'];
-				answer_parsed.push(temp_SRT);
-			} else if (answer_parsed[i].toUpperCase() == correctSRT_parsed[i].toUpperCase()) {
-				SRT_array[i] = 1
-			} else {
-				SRT_array[i] = 0
-			}
-		}
-
-		if(arrAvg(SRT_array) == 1){
-			var SRT_fullcorrect = 1;
-			SRT_max = SRT_proc[SRTSelectionIndex].syllables;
-		} else {
-			var SRT_fullcorrect = 0;
-		}
-
-		var propwords_correct = TEST.length / correctSRT_parsed.length;
-		SRT_mean[SRTSelectionIndex] = propwords_correct.toFixed(3);
-
-		jsPsych.data.addDataToLastTrial({
-			  designation: "SRT-TRIAL",
-			  stimulus: correctSRT_parsed,
-			  response: answer_parsed,
-			  correct: SRT_fullcorrect,
-			  partial_correct: SRT_array,
-			  syllables: SRT_proc[SRTSelectionIndex].syllables
-			  });
-
-		SRTSelectionIndex += 1;
-		console.log(TEST, propwords_correct.toFixed(3));
-	}
-};
-
-
-var SRT_wrapup = {
-	type: "html-button-response",
-	stimulus: "<p>Thank you for your responses.</p>",
-	choices: ['Continue'],
-	button_html: '<button class="buttonStyle">%choice%</button>',
-	on_finish: function(data){
-		var meanSRT_words = arrAvg(SRT_mean);
-			jsPsych.data.addDataToLastTrial({
-			  designation: "SRT-SUMMARY",
-			  max_syllables: SRT_max,
-			  mean_words_correct: meanSRT_words
-			  });
-	}
-
-};
-
-var srt_main = {
-	timeline: [SRT_preparation, SRT_presentation, SRT_response],
-	loop_function: function(){
-		if(SRTSelectionIndex == SRT_proc.length){
-			return false
-		} else {
-			return true
-		}
-	}
-}
-
-var srt = {
-	timeline: [SRT_intro, srt_main, SRT_wrapup]
-};
-
-function return_srt_folder(){
-	return SRT_AUDIO;
+  return { timeline: [preload, intro, loop, finished], summary };
 }

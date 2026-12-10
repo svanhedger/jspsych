@@ -1,0 +1,22 @@
+/* Auditory N-Back: look of the task */
+body { background: #fff; }
+.jspsych-display-element { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #222; }
+.nb-text { max-width: 640px; margin: 0 auto; font-size: 20px; line-height: 1.5; }
+.nb-text h1 { font-size: 32px; margin-bottom: 0.5em; }
+.nb-run { color: #666; font-size: 16px; text-transform: uppercase; letter-spacing: 0.1em; }
+.nb-example { font-size: 26px; letter-spacing: 0.05em; color: #0c0249; }
+.nb-example b { color: #e31838; }
+.nb-cross { font-size: 60px; color: #999; }
+.jspsych-btn { font-family: inherit; font-size: 18px; padding: 10px 24px; border-radius: 999px; border: 2px solid #0c0249; background: #fff; color: #0c0249; }
+.jspsych-btn:hover { background: #0c0249; color: #fff; }
+.results-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 17px; }
+.results-table th, .results-table td { padding: 8px 10px; border-bottom: 1px solid #ddd; text-align: center; }
+.results-table th { color: #0c0249; font-size: 15px; }
+.results-table td:first-child { font-weight: 700; color: #0c0249; }
+/* end screens */
+.end-box { max-width: 640px; margin: 0 auto; text-align: left; font-size: 18px; line-height: 1.5; }
+.end-box h2 { text-align: center; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 20px 0; }
+.results div { border: 1px solid #ddd; border-left: 4px solid #e31838; padding: 10px 14px; }
+.results b { display: block; font-size: 28px; color: #0c0249; }
+.researcher-note { margin-top: 24px; padding: 12px 16px; background: #f6f3f4; border: 1px dashed #999; font-size: 15px; }

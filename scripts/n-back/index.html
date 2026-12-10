@@ -1,61 +1,81 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>N-Back</title>
-<script src="jspsych-6.0.2/jquery-3.3.1.min.js"></script>
-<script src="jspsych-6.0.2/jspsych.js"></script>	
-<script src="jspsych-6.0.2/plugins/jspsych-audio-keyboard-response.js"></script>
-<script src="jspsych-6.0.2/plugins/jspsych-html-button-response.js"></script>
-<script src="jspsych-6.0.2/plugins/jspsych-html-keyboard-response.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditory N-Back</title>
+
+<!-- jsPsych 8 and the plugins this task uses, loaded from a CDN (nothing to install) -->
+<script src="https://unpkg.com/jspsych@8.4.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-audio-keyboard-response@2.2.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-instructions@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0/dist/index.browser.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
+
+<!-- This task -->
+<script src="settings.js"></script>
 <script src="nback.js"></script>
-
-<link href="jspsych-6.0.2/css/jspsych.css" rel="stylesheet" type="text/css">
-<link href="jspsych-6.0.2/css/nbstyle.css" rel="stylesheet" type="text/css">
-
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <script>
+const jsPsych = initJsPsych();
+const task = createNBack(jsPsych, SETTINGS);
+const pct = (x) => Math.round(x * 100) + "%";
 
-//Define Timeline
-var timeline = [];
-
-//Array to store the spoken digits
-var nb_sounds = return_nback_folder();
-
-//Function to give the option for a local save of the data
-var localSave;
-
-function saveData() {
-	if(localSave == 1) {
-		var identifier = 'NB_'+Math.round(new Date().getTime()/1000)+'.csv';
-		jsPsych.data.get().localSave('csv',identifier);
-		alert("You may now close this tab.");
-	} else {
-		alert("You may now close this tab.");
-		}
-	};	
-
-//Final screen
-var save_data = {
-	type: 'html-button-response',
-	stimulus: '<p>This concludes the task. Would you like to save the data?</p>',
-	choices: ['No','Yes'],
-	on_finish: function(data){
-		localSave = jsPsych.data.get().last(1).values()[0].button_pressed;			
-	}		
+/* ---------------------------------------------------------------------
+   Results summary shown to the participant at the end
+   --------------------------------------------------------------------- */
+const results = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: () => {
+    const r = task.summary();
+    const rows = r.levels.map((l) => `<tr><td>${l.n}-back</td><td>${l.runs}</td><td>${pct(l.hitRate)}</td>
+      <td>${pct(l.falseAlarmRate)}</td><td>${l.hitRT === null ? "–" : Math.round(l.hitRT) + " ms"}</td></tr>`).join("");
+    return `<div class="end-box">
+      <h2>Your results</h2>
+      ${r.adaptive ? `<div class="results"><div>Highest level reached<b>${r.highestN}-back</b></div></div>` : ""}
+      <table class="results-table">
+        <thead><tr><th>Level</th><th>Runs</th><th>Matches caught<br><small>(hit rate)</small></th>
+        <th>False alarms<br><small>(non-matches pressed)</small></th><th>Response time<br><small>(matches caught)</small></th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      <p>Good performance means catching most matches while rarely pressing for non-matches.
+      Most people find each step up in n noticeably harder.</p></div>`;
+  },
+  choices: ["Continue"],
+};
+/* ---------------------------------------------------------------------
+   Saving the data
+   THIS DEMO SAVES A CSV FILE TO THE PARTICIPANT'S OWN COMPUTER.
+   To run a real study, replace this part with whatever fits your setup,
+   e.g. sending the data to your own server, JATOS, Pavlovia, Cognition.run
+   or another hosting service. See README.md.
+   --------------------------------------------------------------------- */
+const save = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="end-box">
+      <h2>Save your data?</h2>
+      <p>You can download your responses as a CSV file.</p>
+      <div class="researcher-note"><b>Note for researchers:</b> this demo only saves data
+      to the computer it runs on. Adapt the saving step in <code>index.html</code> to your
+      own needs, depending on whether you run the task locally or on a server.</div></div>`,
+  choices: ["No thanks", "Download CSV"],
+  on_finish: (data) => {
+    if (data.response === 1) {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      jsPsych.data.get().filter([{ task: "nback-item" }, { task: "nback-run" }]).ignore(["stimulus", "plugin_version"]).localSave("csv", `n-back_${stamp}.csv`);
+    }
+  },
 };
 
-//Push components to experiment timeline
-timeline.push(nback); //from nback.js
-timeline.push(save_data); //final screen asking about data
+const done = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: '<p class="nb-text">All done. You can close this tab.</p>',
+  choices: [],
+};
 
-//Initialize the Experiment
-jsPsych.init({
-	timeline: timeline,
-	preload_audio: nb_sounds,
-	on_finish: saveData
-});
-
+jsPsych.run([...task.timeline, results, save, done]);
 </script>
 </body>
 </html>

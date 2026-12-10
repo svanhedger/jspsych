@@ -1,92 +1,82 @@
 <!DOCTYPE html>
-<html>
-  <head>
-  <meta charset="UTF-8">
-    <title>Matrix Reasoning</title>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-    <script src="jspsych-6.0.2/jspsych.js"></script>
-	<script src="jspsych-6.0.2/plugins/jspsych-ravens-matrix.js"></script>
-	<script src="jspsych-6.0.2/plugins/jspsych-html-button-response.js"></script>
-	<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.0/js/bootstrap.min.js"></script>	
-	<script src="matrices.js"></script>
-	
-    <link href="jspsych-6.0.2/css/jspsych.css" rel="stylesheet" type="text/css">
-	<link href="jspsych-6.0.2/css/matrix.css" rel="stylesheet" type="text/css">
-	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.0/css/bootstrap.min.css">
-    
-	
-  </head>
-    <body>
-      <script>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix Reasoning</title>
 
+<!-- jsPsych 8 and the plugins this task uses, loaded from a CDN (nothing to install) -->
+<script src="https://unpkg.com/jspsych@8.4.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0/dist/index.browser.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
 
-/**************/
-/** TIMELINE **/
-/**************/
+<!-- This task -->
+<script src="settings.js"></script>
+<script src="items.js"></script>
+<script src="matrices.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>
+const jsPsych = initJsPsych();
+const matrices = createMatrixReasoning(jsPsych, SETTINGS, MATRIX_ITEMS);
 
-var timeline = []; //specify the jsPsych timeline to which all trials/blocks are pushed
-
-/************/
-/** SET-UP **/
-/************/
-
-//participant id
-var participantCode = jsPsych.randomization.randomID(8); //random alpha-numeric string
-jsPsych.data.addProperties({subject: participantCode}); // add participant code to data
-
-//preload images
-var matrix_preload = return_matrices_folder(); //img preload folder, from matrices.js
-
-/**********/
-/** MAIN **/
-/**********/
-//Function to give the option for a local save of the data
-var localSave;
-
-function saveData() {
-	if(localSave == 1) {
-		var identifier = 'MAT_'+Math.round(new Date().getTime()/1000)+'.csv';
-		jsPsych.data.get().localSave('csv',identifier);
-		alert("You may now close this tab.");
-	} else {
-		alert("You may now close this tab.");
-		}
-	};	
-
-//Final screen
-var save_data = {
-	type: 'html-button-response',
-	stimulus: '<p>This concludes the task. Would you like to save the data?</p>',
-	choices: ['No','Yes'],
-	on_finish: function(data){
-		localSave = jsPsych.data.get().last(1).values()[0].button_pressed;			
-	}		
+/* ---------------------------------------------------------------------
+   Results summary shown to the participant at the end
+   --------------------------------------------------------------------- */
+const results = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: () => {
+    const r = matrices.summary();
+    const sec = (x) => (isNaN(x) ? "–" : `${(x / 1000).toFixed(0)} s`);
+    const names = { "1-relation": "One rule", "2-relation": "Two rules", logic: "Logic", "3-relation": "Three rules" };
+    const rows = r.byType.map((x) => `<tr><td>${names[x.type]}</td><td>${x.correct} of ${x.total}</td><td>${sec(x.meanRT)}</td></tr>`).join("");
+    return `<div class="end-box">
+      <h2>Your results</h2>
+      <div class="results">
+        <div>Correct<b>${r.correct} of ${r.total}</b></div>
+        <div>Patterns attempted<b>${r.attempted}</b></div>
+        <div>Average time per pattern<b>${sec(r.meanRT)}</b></div>
+      </div>
+      <table class="results-table"><tr><th>Pattern type</th><th>Correct</th><th>Average time</th></tr>${rows}</table>
+      <p>Patterns get harder as they combine more rules (for example, shape, shading and size all changing).
+      Logic patterns follow a rule for how the pieces in a row or column combine.</p></div>`;
+  },
+  choices: ["Continue"],
 };
 
+/* ---------------------------------------------------------------------
+   Saving the data
+   THIS DEMO SAVES A CSV FILE TO THE PARTICIPANT'S OWN COMPUTER.
+   To run a real study, replace this part with whatever fits your setup,
+   e.g. sending the data to your own server, JATOS, Pavlovia, Cognition.run
+   or another hosting service. See README.md.
+   --------------------------------------------------------------------- */
+const save = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="end-box">
+      <h2>Save your data?</h2>
+      <p>You can download your responses as a CSV file.</p>
+      <div class="researcher-note"><b>Note for researchers:</b> this demo only saves data
+      to the computer it runs on. Adapt the saving step in <code>index.html</code> to your
+      own needs, depending on whether you run the task locally or on a server.</div></div>`,
+  choices: ["No thanks", "Download CSV"],
+  on_finish: (data) => {
+    if (data.response === 1) {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      jsPsych.data.get().filter({ task: "matrix-item" }).ignore(["stimulus", "plugin_version", "response"]).localSave("csv", `matrix-reasoning_${stamp}.csv`);
+    }
+  },
+};
 
-//final feedback screen
-var goodbye = {
-    type: "html-button-response",
-    stimulus: function(){return "<p>This concludes the task.</p><p>Thank you for your participation!</p>" +	  
-				  "<p><b>Total correct:</b> "+totalScore+"<br>"+
-				  "<p><b>Total matrices seen:</b> "+totalSeen+"<br>"+
-				  "<p><b>Total matrices in the set:</b> "+matrixList.length+"<br>";},
-    choices: ['Exit']
-    };
+const done = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: '<p class="mx-text">All done. You can close this tab.</p>',
+  choices: [],
+};
 
-timeline.push(matrices); //from matrices.js
-timeline.push(save_data); //user option to save data     
-timeline.push(goodbye); //feedback
-      
-
-//initialize the experiment
-     jsPsych.init({
-        timeline: timeline,
-		preload_images: matrix_preload,
-		on_finish: saveData
-      });
-	  
-	  
-    </script>
-  </body>
+jsPsych.run([...matrices.timeline, results, save, done]);
+</script>
+</body>
 </html>

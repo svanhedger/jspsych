@@ -1,34 +1,65 @@
 # Forward Digit Span
 
-## Task Description
-This module consists of an adaptive forward digit span (BDS) task, commonly used as a measure of short-term memory.
+A short-term memory task. On each trial the participant hears (or sees) a string of digits and clicks them back **in the same order** on a keypad.
 
-On each trial, participant hear or see a string of digits. 
-Then, participants have to click on buttons to report these 
-digits in sequential order.
+- **Try it:** <https://svanhedger.github.io/jspsych/scripts/forward-digit-span/>
+- **Takes:** about 10 minutes (12 trials)
+- **Built with:** jsPsych 8, loaded from a CDN. There is nothing to install.
 
-## Notes about Script
-The script is easily customizable (e.g., audio or visual 
-digit presentation, starting span, number of trials, etc.)
-The task is adaptive based on a 1:2 staircase procedure -
-that is, a correct answer will increase the span by one, 
-whereas two incorrect answers in a row will decrease the
-span by one.
+## How it works
 
-## Using the Script
-The script outputs two important variables. The first is 
-'fds_adaptive' which should be added to the experiment timeline
-in the main html file -- e.g., timeline.push(fds_adaptive);
+The task is adaptive (a 1:2 staircase). It starts at 3 digits. A correct answer adds one digit to the next trial, and two wrong answers in a row take one away (never below 1). Digits are spoken by default. Switch to visual digits in `settings.js`.
 
-The second is 'return_fds_adaptive_folder' which should be pushed or
-concatenated with other audio files for preloading purposes.
-This is a function, so users can specify a different folder
-name in the main html file
+## Using it
 
--- e.g., var foldername = return_fds_adaptive_folder();
+1. Download this folder. On GitHub, use **Code → Download ZIP** on the repository, or copy just this folder.
+2. Open `index.html` in a browser to try it. For the audio version, run it from a web server rather than double-clicking the file, because some browsers block audio from local files. One easy option is to run `python -m http.server` in the folder, then open <http://localhost:8000>.
+3. Change the task in `settings.js`:
 
-The folder is not applicable if you are planning
-on running a visual version of the task as no additional
-files are needed.
+| Setting | What it does | Default |
+|---|---|---|
+| `modality` | `"auditory"` (spoken digits) or `"visual"` (digits on screen) | `"auditory"` |
+| `totalTrials` | Number of trials | `12` |
+| `startingSpan` | Digits on the first trial | `3` |
+| `digitDuration` | Visual only: how long each digit is shown (ms) | `500` |
+| `gapBetweenDigits` | Pause between digits (ms) | `250` |
+| `soundCheck` | Auditory only: play a test sound first | `true` |
 
-##### Stephen Van Hedger, April 2020
+4. **Saving data:** the demo offers a CSV download to the participant's own computer. For a real study, replace the `save` step in `index.html` with your own method, such as your server, JATOS, Pavlovia or Cognition.run.
+
+### Adding it to your own experiment
+
+`fds.js` builds the whole task as a jsPsych timeline:
+
+```js
+const fds = createForwardDigitSpan(jsPsych, SETTINGS);
+timeline.push(...fds.timeline);
+```
+
+`fds.summary()` returns the results used on the summary screen.
+
+## Data
+
+The saved CSV has one row per trial:
+
+| Column | Meaning |
+|---|---|
+| `trial_number` | 1, 2, 3, … |
+| `span` | Number of digits on that trial |
+| `presented` | Digits presented, e.g. `4719` |
+| `answer` | Digits the participant entered |
+| `correct` | `true` if the answer matched exactly |
+| `rt` | Time from the keypad appearing to submitting (ms) |
+| `fds_modality` | `auditory` or `visual` |
+
+A common score is the **longest span recalled correctly**. Another is the mean span across trials, which smooths over a lucky or unlucky trial.
+
+## Files
+
+- `index.html` runs the task, then shows the results and save screens
+- `settings.js` holds the settings above
+- `fds.js` is the task itself
+- `style.css` controls how the task looks
+- `digits/` has the spoken digits (WAV) and the sound-check clip
+
+Stephen Van Hedger. First version April 2020; updated for jsPsych 8 in December 2026.

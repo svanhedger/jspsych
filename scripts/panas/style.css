@@ -1,0 +1,20 @@
+/* PANAS: look of the questionnaire */
+body { background: #fff; }
+.jspsych-display-element { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #222; }
+.panas-text { max-width: 680px; margin: 0 auto; font-size: 19px; line-height: 1.5; text-align: left; }
+.panas-text h1 { font-size: 30px; text-align: center; }
+.jspsych-btn { font-family: inherit; font-size: 18px; padding: 10px 24px; border-radius: 999px; border: 2px solid #0c0249; background: #fff; color: #0c0249; }
+.jspsych-btn:hover { background: #0c0249; color: #fff; }
+.jspsych-survey-likert-statement { font-size: 20px; font-weight: 700; margin: 0.6em 0 0.4em; }
+.jspsych-survey-likert-opts { padding-bottom: 0.4em; }
+.jspsych-survey-likert-opts { margin-bottom: 0.6em; }
+.jspsych-survey-likert-opts li { font-size: 14px; }
+#jspsych-survey-likert-form { max-width: 820px; margin: 0 auto; }
+
+/* end screens */
+.end-box { max-width: 640px; margin: 0 auto; text-align: left; font-size: 18px; line-height: 1.5; }
+.end-box h2 { text-align: center; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 20px 0; }
+.results div { border: 1px solid #ddd; border-left: 4px solid #e31838; padding: 10px 14px; }
+.results b { display: block; font-size: 28px; color: #0c0249; }
+.researcher-note { margin-top: 24px; padding: 12px 16px; background: #f6f3f4; border: 1px dashed #999; font-size: 15px; }

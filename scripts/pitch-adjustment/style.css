@@ -1,0 +1,32 @@
+/* Pitch adjustment: look of the task */
+body { background: #fff; }
+.jspsych-display-element { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #222; }
+.pa-text { max-width: 660px; margin: 0 auto; font-size: 20px; line-height: 1.5; text-align: left; }
+.pa-text h1 { font-size: 32px; text-align: center; }
+kbd { border: 1px solid #999; border-bottom-width: 3px; border-radius: 6px; padding: 0 8px; font-family: inherit; font-weight: 700; }
+.jspsych-btn { font-family: inherit; font-size: 18px; padding: 10px 24px; border-radius: 999px; border: 2px solid #0c0249; background: #fff; color: #0c0249; }
+.jspsych-btn:hover:not(:disabled) { background: #0c0249; color: #fff; }
+.jspsych-btn:disabled { opacity: 0.35; }
+
+/* response screen */
+.pa-progress { font-size: 15px; color: #666; }
+.pa-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; justify-items: center; width: min(560px, 92vw); margin: 10px auto 18px; }
+.pa-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pa-label { font-size: 15px; color: #555; }
+.pa-btn { width: 96px; height: 96px; border-radius: 50%; border: 3px solid #0c0249; background: #fff; color: #0c0249; font-size: 34px; font-weight: 700; cursor: pointer; }
+.pa-btn.small { width: 72px; height: 72px; font-size: 30px; }
+.pa-btn.target { border-color: #e31838; color: #e31838; }
+.pa-btn:hover:not(:disabled) { background: #f0eef8; }
+.pa-btn:disabled { opacity: 0.3; cursor: default; }
+.pa-status { min-height: 1.5em; font-size: 17px; color: #0c0249; }
+.pa-hint { font-size: 15px; color: #666; max-width: 600px; margin: 6px auto; }
+
+/* end screens */
+.end-box { max-width: 640px; margin: 0 auto; text-align: left; font-size: 18px; line-height: 1.5; }
+.end-box h2 { text-align: center; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 20px 0; }
+.results div { border: 1px solid #ddd; border-left: 4px solid #e31838; padding: 10px 14px; }
+.results b { display: block; font-size: 28px; color: #0c0249; }
+.results-table { border-collapse: collapse; margin: 8px auto 16px; }
+.results-table th, .results-table td { padding: 4px 14px; border-bottom: 1px solid #ddd; text-align: center; }
+.researcher-note { margin-top: 24px; padding: 12px 16px; background: #f6f3f4; border: 1px dashed #999; font-size: 15px; }

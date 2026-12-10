@@ -1,372 +1,156 @@
-/********************************/
-/***** Auditory N-Back Task *****/
-/********************************/
+/* =====================================================================
+   AUDITORY N-BACK: TASK
+   The participant hears a stream of sounds and presses SPACE whenever
+   the current sound matches the one n positions back. Runs can follow a
+   fixed list of n levels, or adapt to performance (see settings.js).
 
-/*
-## Description
-The n -back task is a continuous performance task that is commonly used
-as an assessment in psychology and cognitive neuroscience to measure
-a part of working memory and working memory capacity. 
-The n -back was introduced by Wayne Kirchner in 1958. Participants must
-monitor a continuous stream of stimuli (here, auditory stimuli) and 
-respond based on whether the current stimulus matches the one presented
-'n' stimuli previously.
+   createNBack(jsPsych, SETTINGS) returns { timeline, summary }.
+   Stephen Van Hedger. First version April 2020 (adaptive version 2021);
+   jsPsych 8 version 2026.
+   ===================================================================== */
 
-In this part of the script, participants complete several runs of an auditory n-back 
-task. Participants complete one run (30 scored trials) of the 1-back, and 2 runs 
-of both the 2-back and 3-back for each sound type. These variables are easy to
-change (e.g., presenting a higher n, removing runs etc.)
+function createNBack(jsPsych, S) {
+  const FOLDERS = { letters: "letters", cats: "cats", "cat sounds": "cats", chords: "chords", tones: "tones" };
+  const NAMES = { letters: "letters", cats: "cat sounds", chords: "chords", tones: "tones" };
+  const folder = FOLDERS[S.sounds] || "letters";
+  const soundName = NAMES[folder];
+  const files = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `${folder}/${i}.wav`);
+  const keyName = S.responseKey === " " ? "SPACEBAR" : S.responseKey.toUpperCase();
 
-The auditory stimuli are easily customizable. At present, you can 
-select from spoken letters, cat vocalizations, novel musical chords 
-(using the Bohlen-Pierce scale), and musical tones. Just change the
-'soundType' variable.
+  jsPsych.data.addProperties({ nback_sounds: folder, nback_mode: S.adaptive ? "adaptive" : "fixed" });
 
-In the main index.html script, you should reference two things:
+  // Run state
+  let runIndex = 0;
+  let n = S.adaptive ? S.startN : S.levels[0];
+  let sequence = [];   // [{ file, type }] for the current run
+  let position = 0;
+  let runHits = 0, runFalseAlarms = 0;
+  const totalRuns = S.adaptive ? S.adaptiveRuns : S.levels.length;
 
-1. You must push 'nback' to the timeline [i.e., timeline.push(nback);] when you want the task to run
+  // Build one run: n unscored "lead-in" sounds, then targets and non-targets in random order
+  function buildRun(level) {
+    const types = jsPsych.randomization.shuffle(
+      Array(S.targetsPerRun).fill("target").concat(Array(S.nonTargetsPerRun).fill("nontarget")));
+    const seq = [];
+    for (let i = 0; i < level; i++) seq.push({ file: jsPsych.randomization.sampleWithReplacement(files, 1)[0], type: "lead-in" });
+    for (const type of types) {
+      const back = seq[seq.length - level].file;
+      const file = type === "target" ? back : jsPsych.randomization.sampleWithReplacement(files.filter((f) => f !== back), 1)[0];
+      seq.push({ file, type });
+    }
+    return seq;
+  }
 
-2. Use the 'return_nback_folder' function to name your own folder for the audio files (for preloading).
-This is optional -- if you do not do this, you should specify that 'anb_sounds' is the variable to be
-preloaded for audio
+  const ex = (n, seq, hits) => `<p class="nb-example">${seq.split("").map((c, i) => hits.includes(i) ? `<b>${c}</b>` : c).join(" … ")}</p>`;
+  const instructions = {
+    type: jsPsychInstructions,
+    show_clickable_nav: true,
+    pages: [
+      `<div class="nb-text"><h1>Auditory n-back</h1>
+        <p>You will hear a sequence of ${soundName}, one every ${(S.timeBetweenSounds / 1000).toFixed(1)} seconds.
+        Your job is to listen for <b>repeats</b>.</p><p>The task takes about 15 minutes, with short breaks.</p></div>`,
+      `<div class="nb-text"><h2>1-back</h2><p>Press <b>${keyName}</b> whenever the sound matches the one <b>just before it</b>.
+        Otherwise, don't press anything. For example, you would respond to the sounds in red:</p>
+        ${ex(1, "BDDFFFCE", [2, 4, 5])}</div>`,
+      `<div class="nb-text"><h2>2-back</h2><p>Press <b>${keyName}</b> whenever the sound matches the one <b>two positions back</b>:</p>
+        ${ex(2, "BDBCBCEF", [2, 4, 5])}</div>`,
+      `<div class="nb-text"><h2>3-back</h2><p>Press <b>${keyName}</b> whenever the sound matches the one <b>three positions back</b>:</p>
+        ${ex(3, "BDGBDCED", [3, 4, 7])}
+        <p>The task gets harder as n increases.</p>
+        ${folder !== "letters" ? `<p><em>The examples use letters, but you will hear ${soundName}.</em></p>` : ""}
+        <p>Please find a quiet place, free from distractions.</p></div>`,
+    ],
+    button_label_next: "Continue",
+    button_label_previous: "Back",
+  };
 
+  const preload = { type: jsPsychPreload, audio: files };
 
-// Stephen Van Hedger, April 2020 //
+  const runIntro = {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: () => `<div class="nb-text"><p class="nb-run">Run ${runIndex + 1} of ${totalRuns}</p>
+      <h2>${n}-back</h2><p>Press <b>${keyName}</b> whenever the sound matches the one
+      <b>${n === 1 ? "just before it" : n + " positions back"}</b>.</p></div>`,
+    choices: ["Start"],
+    post_trial_gap: 500,
+    on_finish: () => { sequence = buildRun(n); position = 0; runHits = 0; runFalseAlarms = 0; },
+  };
 
+  const sound = {
+    type: jsPsychAudioKeyboardResponse,
+    stimulus: () => sequence[position].file,
+    choices: [S.responseKey],
+    prompt: `<div class="nb-cross">+</div>`,
+    trial_duration: S.timeBetweenSounds,
+    response_ends_trial: false,
+    response_allowed_while_playing: true,
+    on_finish: (data) => {
+      const item = sequence[position];
+      const responded = data.response !== null;
+      data.task = "nback-item";
+      data.run = runIndex + 1;
+      data.n = n;
+      data.position = position + 1;
+      data.sound = item.file;
+      data.item_type = item.type;
+      data.responded = responded;
+      data.hit = item.type === "target" ? responded : null;
+      data.false_alarm = item.type === "nontarget" ? responded : null;
+      if (item.type === "target" && responded) runHits++;
+      if (item.type === "nontarget" && responded) runFalseAlarms++;
+      position++;
+    },
+  };
 
-*/	
-	
-//////////////////////////////////////	
-//General parameters for the n-back //
-//////////////////////////////////////
+  const playRun = { timeline: [sound], loop_function: () => position < sequence.length };
 
-var defaultITI = 500; // default inter-trial-interval
-var presentationRate = 2500; // presentation rate between items in the n-back
-var NUM_NON_TARGETS = 20; // number of non-targets per run
-var NUM_TARGETS = 10; // number of targets per run
+  const endOfRun = {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: () => `<div class="nb-text"><p>End of run ${runIndex + 1}.</p>
+      ${runIndex + 1 < totalRuns ? "<p>Take a short break if you like. Click below when you're ready.</p>" : ""}</div>`,
+    choices: ["Continue"],
+    on_finish: (data) => {
+      const score = runHits - runFalseAlarms;
+      let change = 0;
+      if (S.adaptive) change = score >= S.stepUpAt ? 1 : score < S.stepDownBelow ? -1 : 0;
+      data.task = "nback-run";
+      data.run = runIndex + 1;
+      data.n = n;
+      data.hits = runHits;
+      data.false_alarms = runFalseAlarms;
+      data.hit_rate = runHits / S.targetsPerRun;
+      data.false_alarm_rate = runFalseAlarms / S.nonTargetsPerRun;
+      data.level_change = change;
+      runIndex++;
+      n = S.adaptive ? Math.max(1, n + change) : S.levels[runIndex];
+    },
+  };
 
-var NB_SEQUENCE = [1,2,2,2,3,3,3]; // critical - this specifies the number of runs and the level (n)...e.g., [1,2,3] would be one run of each 1-back, 2-back, and 3-back (in order)
-var NB_INDEX = 0; //selection index for nb sequence
-var TRIAL_INDEX; //selection index for the trials within an n-back run  
-var run_sequence;
-	  	  
-var HIT_1 = 0; //counter of total hits for 1-back
-var HIT_2 = 0; //counter of total hits for 2-back
-var HIT_3 = 0; //counter of total hits for 3-back
-	  
-var FA_1 = 0; //counter of total false alarms for 1-back
-var FA_2 = 0; //counter of total false alarms for 2-back
-var FA_3 = 0; //counter of total false alarms for 3-back
+  const runs = { timeline: [runIntro, playRun, endOfRun], loop_function: () => runIndex < totalRuns };
 
-/*What sounds do you want to use? options: 
-'letters' 
-'cat sounds' 
-'chords' 
-'tones'	  
-*/	 
-var soundType = 'letters'; //change this line to use different sounds
+  const finished = {
+    type: jsPsychHtmlButtonResponse,
+    stimulus: '<p class="nb-text">That\'s the end of the n-back task. Thank you!</p>',
+    choices: ["Continue"],
+  };
 
-var anb_sounds = []; //the ultimate array that will hold the sounds
-var baseName = ['1.wav', '2.wav', '3.wav', '4.wav', '5.wav', '6.wav', '7.wav', '8.wav'];
+  // Hit and false-alarm rates for each level of n, for the summary screen
+  function summary() {
+    const runsData = jsPsych.data.get().filter({ task: "nback-run" }).values();
+    const byN = {};
+    for (const r of runsData) {
+      byN[r.n] = byN[r.n] || { runs: 0, hits: 0, fas: 0 };
+      byN[r.n].runs++; byN[r.n].hits += r.hits; byN[r.n].fas += r.false_alarms;
+    }
+    const hitRTs = jsPsych.data.get().filter({ task: "nback-item", hit: true });
+    const levels = Object.keys(byN).map(Number).sort((a, b) => a - b).map((k) => ({
+      n: k, runs: byN[k].runs,
+      hitRate: byN[k].hits / (byN[k].runs * S.targetsPerRun),
+      falseAlarmRate: byN[k].fas / (byN[k].runs * S.nonTargetsPerRun),
+      hitRT: hitRTs.filter({ n: k }).count() ? hitRTs.filter({ n: k }).select("rt").mean() : null,
+    }));
+    return { levels, highestN: runsData.length ? Math.max(...runsData.map((r) => r.n)) : 0, adaptive: S.adaptive };
+  }
 
-for (var i=0; i<baseName.length; i++){
-	if (soundType == 'letters'){
-		var nbstim = 'letters/'+baseName[i];
-		anb_sounds.push(nbstim);
-	} else if (soundType == 'cat sounds'){
-		var nbstim = 'cats/'+baseName[i];
-		anb_sounds.push(nbstim);
-	} else if (soundType == 'chords') {
-		var nbstim = 'chords/'+baseName[i];
-		anb_sounds.push(nbstim);	
-	} else {
-		var nbstim = 'tones/'+baseName[i];
-		anb_sounds.push(nbstim);	
-	}	
-}	
-
-var n;  
-
-//function to return the audio files (for preloading in the main script) 
-function return_nback_folder(){
-	return anb_sounds;
-};
- 
-/* Returns one random stimulus with replacement*/
-   function getSample(stimList) {
-        return jsPsych.randomization.sampleWithReplacement(stimList, 1);
-      }
-	  
-
-/////////////////////////////////////////////////////
-// Reminder of N-Back Run, Preparation of Sequence //
-/////////////////////////////////////////////////////
-
-	  var instrBack = {
-			type: "html-button-response",
-			stimulus: function(){n = NB_SEQUENCE[NB_INDEX]; return'<p>You will now complete a <strong>'+n+'-back.</strong></p><p>Remember, this means that you should press SPACEBAR every time the sound you hear matches the one presented <strong>'+n+'</strong> position(s) previously.</p>';},
-		    choices: ['Continue'],
-			on_start: function(){
-				n = NB_SEQUENCE[NB_INDEX]; //this selects the level (n) from the array defined at the beginning
-				TRIAL_INDEX = 0; //trial index is reset prior to each run
-				var audioStimuli = []; //this is the array that will hold the sequence of sounds
-				//now we push three trial types to an array (finalArray) - first n trials (FIRSTS), non-targets (NT) and targets (T)
-				var FIRSTS = ["FIRSTS"];
-				var NT = ["NT"];
-				var T = ["T"];
-				var FIRSTS2 = jsPsych.randomization.repeat(FIRSTS, n); 
-				var NT2 = jsPsych.randomization.repeat(NT, NUM_NON_TARGETS); 
-				var T2 = jsPsych.randomization.repeat(T, NUM_TARGETS); 
-				var TESTTRIALS = NT2.concat(T2); 
-				var TESTTRIALS_SHUFFLED = jsPsych.randomization.repeat(TESTTRIALS, 1); // randomize the combined array of targets and non-targets
-				var finalArray = [];
-				
-		
-				for (i = 0;  i < FIRSTS2.length; i++) {
-					finalArray.push(FIRSTS2[i]) //push first trials to the final array
-				};
-		
-				for (i = 0;  i < TESTTRIALS_SHUFFLED.length; i++) {
-					finalArray.push(TESTTRIALS_SHUFFLED[i]) //push randomized target/non-target (i.e., the scored trials) to the array after the first trials)
-				};
-		
-				var audioTarget;
-				var audioSample;
-  
-				for (var i = 0; i < finalArray.length; i++) {  
-					if (finalArray[i] == "FIRSTS") {
-						audioStimuli.push(getSample(anb_sounds ));
-					} else {
-						audioTarget = audioStimuli[i-n];
-						audioSample = audioTarget;
-			
-		   // if the trial type is NT, the script removes the target stim from the array, selects a sound, then puts the target back into the array
-				if (finalArray[i] == "NT") {	
-					for( var j = 0; j < anb_sounds.length; j++){ 
-						if ( anb_sounds[j] == audioTarget) {
-							target_temp = anb_sounds.slice(j, j+1); //temporary store for the target
-							anb_sounds.splice(j, 1); //array of sounds minus the target
-							}
-						audioSample = getSample(anb_sounds);	
-						}		
-					anb_sounds.push(target_temp[0]);
-					}
-				audioStimuli.push(audioSample);
-				}
-			}
-			run_sequence = {audio: audioStimuli, type: finalArray};
-		}		
-    };
-		
-     
-///////////////////////////////
-// Letter Presentation Trial //
-///////////////////////////////
-   
-	var nb_trial = {
-		type: "audio-keyboard-response",
-		stimulus: function(){return run_sequence.audio[TRIAL_INDEX];},
-        trial_duration: presentationRate,
-        choices: [' '],  
-        response_ends_trial: false,
-        on_finish: function (trialData) {
-            var rt = JSON.parse(trialData.rt);
-			var keyresp = JSON.parse(trialData.key_press);
-			var wasatarget = (run_sequence.type[TRIAL_INDEX] == "T") ? 1 : 0;
-			var ttype = run_sequence.type[TRIAL_INDEX];
-			var n_level = n;
-            var rtAudio = rt;
-			var HIT;
-			var FA;
-			TRIAL_INDEX += 1; 
-
-			//calculate hits and false alarms for each trial
-			if (wasatarget === 1) {
-				if (keyresp == 32) {
-					HIT = 1;
-				if (n_level == 1) {
-					HIT_1 += 1;
-				} else if (n_level == 2) {
-					HIT_2 += 1;
-				} else {
-					HIT_3 += 1;
-				}
-				} else {
-					HIT = 0;
-			}
-			  } else if (wasatarget === 0){
-				if (keyresp == 32) {
-				FA = 1;
-				if (n_level == 1) {
-					FA_1 += 1;
-				} else if (n_level == 2) {
-					FA_2 += 1;
-				} else {
-					FA_3 += 1;
-				}
-			} else {
-				FA = 0;
-			}		
-				
-			 } else {
-				HIT = '';
-				FA = '';
-			 }
-			  
-              var extraData = {
-                rt_audio: rtAudio,
-				designation: 'n-back-trial',
-                responded_to_audio: (rtAudio == null ? 0 : 1),
-				N: n_level,
-				TYPE: ttype,
-				HIT: HIT,
-				FA:FA
-              };
-              jsPsych.data.addDataToLastTrial(extraData);
-            }
-          };		
-
-
-//looping function to repeat the trial for the length of the stim array (30 + n)
-	var trial_loop_node = {
-		timeline: [nb_trial],
-		loop_function: function(data){
-			if(typeof run_sequence.type[TRIAL_INDEX] !== "undefined"){
-				return true;
-			} else {
-				return false;
-			}
-		}
-	}
-
-
-     
-	var shortBreak = {
-		type: "html-button-response",
-		stimulus: '<p>You may take a short break if you wish.</p><p>Click the button below when you are ready to continue.</p>',
-		choices: ['Continue'],
-		on_finish: function(){
-			NB_INDEX += 1; //this advances the index to search for the next 'n' level in NB_SEQUENCE
-		
-		}
-    };
-
-//looping function to repeat n-back runs until 'NB_SEQUENCE' runs out
-	var anb_loop_node = {
-		timeline: [instrBack, trial_loop_node, shortBreak],
-		loop_function: function(data){
-			if(typeof NB_SEQUENCE[NB_INDEX] !== "undefined"){
-				return true;
-			} else {
-				return false;
-			}
-		}
-	}
-
-
-/*************************/	  
-/** N-Back Instructions **/	  
-/*************************/	  
-
-//Dynamic instructions based on soundType
-
-if(soundType == 'letters'){
-	var nonLetterClarify = "<p></p>";
-	} else {
-	var nonLetterClarify = "<p><em>Note: The instructions use letters for illustration purposes only. Remember, you will be hearing "+soundType+", not letters.</em></p>";
-	};
-	
-var anb_inst_1 = {
-        type: "html-button-response",
-        stimulus: '<p>You will now complete an auditory memory task. This will take approximately 15 minutes.</p><p>To learn more about the task, please advance to the next screen.',
-		choices: ['Continue'],
-		post_trial_gap: 250
-    };
-
-var anb_inst_2 = {
-        type: "html-button-response",
-        stimulus: '<p>In this task, you will hear a sequence of '+soundType+'. The '+soundType+' will be presented one at a time, and a new sound will play every '+Math.round(presentationRate)/1000+' seconds.' +
-				  '<p>Your job is to listen closely to these sounds for specific kinds of <b>repeats</b>.</p>',
-		choices: ['Continue'],
-		post_trial_gap: 250
-    };
-
-var anb_inst_3 = {
-        type: "html-button-response",
-        stimulus: '<p>If you are asked to complete a <b>1-back</b>, you must press SPACEBAR every time the current sound matches the sound presented <b>one</b> position previously.<br>' +
-				  "Otherwise, you do not have to respond.</p><p>For example, imagine you heard the following sound sequence:</p><p style='color:darkblue'>B...D...<b style='color:red'>D</b>...F...<b style='color:red'>F</b>...<b style='color:red'>F</b>...C...E...</p>" +
-				  "<p>You would respond to the sounds printed in <b style='color:red'>red</b>, as these were repeated <b>one</b> position previously.</p>"+
-				  nonLetterClarify,
-		choices: ['Continue'],
-		post_trial_gap: 250
-    };	
-
-var anb_inst_4 = {
-        type: "html-button-response",
-        stimulus: '<p>If you are asked to complete a <b>2-back</b>, you must press SPACEBAR every time the current sound matches the sound presented <b>two</b> positions previously.<br>' +
-				  "Otherwise, you do not have to respond.</p><p>For example, imagine you heard the following sound sequence:</p><p style='color:darkblue'>B...D...<b style='color:red'>B</b>...C...<b style='color:red'>B</b>...<b style='color:red'>C</b>...E...F...</p>" +
-				  "<p>You would respond to the sounds printed in <b style='color:red'>red</b>, as these were repeated <b>two</b> positions previously.</p>"+
-				   nonLetterClarify,
-		choices: ['Continue'],
-		post_trial_gap: 250
-    };		
- 
-var anb_inst_5 = {
-        type: "html-button-response",
-        stimulus: '<p>If you are asked to complete a <b>3-back</b>, you must press SPACEBAR every time the current sound matches the sound presented <b>three</b> positions previously.<br>' +
-				  "Otherwise, you do not have to respond.</p><p>For example, imagine you heard the following sound sequence:</p><p style='color:darkblue'>B...D...G...<b style='color:red'>B</b>...<b style='color:red'>D</b>...C...E...<b style='color:red'>D</b>...</p>" +
-				  "<p>You would respond to the sounds printed in <b style='color:red'>red</b>, as these were repeated <b>three</b> positions previously.</p>" +
-				  nonLetterClarify,
-		choices: ['Continue'],
-		post_trial_gap: 250
-    };
-
-var anb_inst_6 = {
-        type: "html-button-response",
-        stimulus: '<p>As you can imagine, the task becomes harder as the delay (1, 2, or 3) increases.</p>' +
-				  '<p>Please make sure you are in a quiet listening environment and free from distraction.<br>You will receive breaks approximately every 90 seconds to minimize fatigue.</p>',
-		choices: ['Continue'],
-		post_trial_gap: 250
-    };
-
-		 
-var anb_inst_7 = {
-        type: "html-button-response",
-        stimulus: '<p>This concludes the introduction to the memory task.</p>'+
-				  '<p>Please advance to the next screen to receive further instructions.</p>',
-		choices: ['Begin'],
-		post_trial_gap: 250
-    };
-
-
-var anb_instruct_final = {	 
-	timeline: [anb_inst_1, anb_inst_2, anb_inst_3, anb_inst_4, anb_inst_5, anb_inst_6, anb_inst_7]		
-};
-	
-
-//N-Back Wrap-Up  
-    var anb_wrapup = {
-        type: "html-button-response",
-        stimulus: '<p>Thank you for your responses.</p><p>This concludes the auditory memory task.</p>',
-		choices: ['Continue'],
-		on_finish: function(data){	
-			//change depending on the levels of n-back you are testing
-			jsPsych.data.addDataToLastTrial({
-			  designation: "ANB-SUMMARY",
-			  HIT_1B: HIT_1,
-			  HIT_2B: HIT_2,
-			  HIT_3B: HIT_3,
-			  FA_1B: FA_1,
-			  FA_2B: FA_2,
-			  FA_3B: FA_3	
-            });			
-		}
-      };
-      
-
-
-var nback = {
-	timeline: [anb_instruct_final, anb_loop_node, anb_wrapup]
+  return { timeline: [preload, instructions, runs, finished], summary };
 }
-
-      

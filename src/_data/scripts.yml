@@ -1,0 +1,125 @@
+# The scripts listed on the jsPsych page, in display order within each group.
+# folder:  the script's folder in scripts/ (it must contain index.html and README.md)
+# minutes: typical administration time, shown as a tag
+# about:   description (Markdown)
+
+groups:
+  - name: Memory
+    scripts:
+      - title: Forward Digit Span
+        folder: forward-digit-span
+        minutes: 8–10
+        about: >-
+          Forward digit span (often just called digit span) is a common assessment of short-term memory.
+          Participants hear or see a string of digits and recall them in the same order. The script is adaptive,
+          using a 1:2 staircase: the span goes up by one after every correct answer and down by one after two
+          wrong answers in a row. You can easily change the modality (spoken or printed digits), the number of
+          trials and the starting span.
+
+      - title: Backward Digit Span
+        folder: backward-digit-span
+        minutes: 8–10
+        about: >-
+          Backward digit span is a classic assessment of working memory. Participants are given a string of digits
+          and must recall them in reverse order. Like the forward version, it is adaptive (1:2 staircase), and the
+          modality, number of trials and starting span are easy to change.
+
+      - title: Auditory N-Back
+        folder: n-back
+        minutes: 10–15
+        about: >-
+          Participants hear a sequence of sounds and press a key whenever the current sound matches the one from
+          N sounds ago. The higher the N, the harder the task. You can set the levels of N, the sounds used
+          (letters, tones, chords or cat sounds), the number of targets and the timing. There is also an adaptive
+          mode, where N goes up or down after each run depending on performance.
+
+      - title: Reading Span
+        folder: reading-span
+        minutes: 20–25
+        about: >-
+          In this automated reading span task, participants do two interleaved tasks. They read a sentence and decide
+          whether it makes sense ("He takes his coffee with sugar and [cream / concrete]."), and then they see a
+          letter to remember. After three to seven sentence/letter pairs, they report the letters in the exact
+          order in which they appeared. The task includes letter, sentence and combined practice.
+
+      - title: Simon Memory Game
+        folder: simon
+        minutes: 5
+        about: >-
+          A jsPsych version of the popular "Simon" memory game. Each round begins with a single button that lights up
+          with a sound. If participants repeat it correctly, the next trial adds another button and tone, and so on
+          until they make a mistake. At the end, participants get feedback on their performance. I am extremely
+          indebted to [freeCodeCamp](https://www.freecodecamp.org) for the foundations of this project, in particular
+          the CSS for the original Simon board.
+
+      - title: Colour Change Detection
+        folder: change-detection
+        minutes: 15
+        about: >-
+          A jsPsych version of the colour change detection task, originally programmed in Matlab and shared on the
+          [Awh/Vogel lab GitHub page](https://github.com/AwhVogelLab/change-detection-task). Coloured squares
+          (3, 4 or 5 by default) briefly appear, and after a short delay one square comes back, in the same or a
+          different colour. Participants decide which. The results screen estimates visual working memory capacity
+          (Cowan's K). Thank you to the Awh/Vogel lab for posting the source code!
+
+      - title: Sentence Repetition Test
+        folder: srt
+        minutes: 10
+        about: >-
+          The Sentence Repetition Test (SRT), also known as the Sentence Memory Test, involves repeating (in this case,
+          typing) back spoken sentences of increasing length. The test starts with a single syllable ("look") and
+          progresses to 26 syllables. The typical score is the longest sentence recalled exactly; the proportion of
+          words recalled is a secondary measure. The SRT taps linguistic knowledge and working memory.
+
+  - name: Attention
+    scripts:
+      - title: Attention Network Test
+        folder: ant
+        minutes: 20
+        about: >-
+          Adapted from Fan et al. (2002, *Journal of Cognitive Neuroscience*), following the version reported by
+          Berman et al. (2008, *Psychological Science*). The ANT combines flanker and cueing tasks to assess three
+          networks of attention (alerting, orienting and executive control). Participants respond to the direction of
+          a middle arrow, which can be flanked by arrows pointing the same or the opposite way. Before the arrows, a
+          cue (*) may appear and may show where the arrows will be.
+
+      - title: Multiple Object Tracking
+        folder: object-tracking
+        minutes: 15–20
+        about: >-
+          This multiple object tracking (MOT) task assesses visual attention. On each trial, participants see eight
+          dots. Two or three of them briefly flash, and then all eight start moving. Participants track the dots that
+          flashed and pick them out at the end of the trial. The task includes interactive instructions and practice.
+
+  - name: Reasoning
+    scripts:
+      - title: Matrix Reasoning
+        folder: matrix-reasoning
+        minutes: 20–60
+        about: >-
+          A matrix reasoning task, similar to the popular Raven's Progressive Matrices but not proprietary. The items
+          come from Matzen et al. (2010, *Behavior Research Methods*). Each pattern has its bottom-right piece missing,
+          and participants pick which of eight options completes it. There are 42 items of several kinds (one, two and
+          three relations, and logic). A short form (21 items) takes 20–30 minutes; the full version takes 40–60.
+
+  - name: Hearing
+    scripts:
+      - title: Pitch Adjustment
+        folder: pitch-adjustment
+        minutes: 10–20
+        about: >-
+          A sound reproduction task that has been used to assess auditory working memory precision (e.g., Van Hedger
+          et al., 2015, *Cognition*). Participants hear a brief target tone, which is immediately masked by noise. They
+          are then given a starting tone, higher or lower than the target, and adjust it with up and down arrows to
+          recreate the target as closely as they can. The quick assessment (32 trials) takes 10–15 minutes; the full
+          version (64 trials) takes 20–30.
+
+  - name: Questionnaires
+    scripts:
+      - title: PANAS
+        folder: panas
+        minutes: 2
+        about: >-
+          The Positive and Negative Affect Schedule (Watson, Clark, & Tellegen, 1988): 20 mood words rated from 1 to 5.
+          Positive and negative affect scores are calculated automatically. You can change the time frame people rate
+          (right now, today, the past week, and so on).

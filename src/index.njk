@@ -1,0 +1,66 @@
+---
+layout: base.njk
+---
+<section class="page-head home">
+ <div class="wrap">
+  <span class="kicker">Resources</span>
+  <h1>jsPsych Scripts</h1>
+  <p class="byline"><strong>Behavioural tasks for the web browser</strong><br>Stephen Van Hedger<br>Department of Psychology<br>Huron University College</p>
+ </div>
+</section>
+
+<section class="block">
+ <div class="wrap with-figure">
+  <div>
+   <h2>Overview</h2>
+   <p class="intro"><a href="https://www.jspsych.org">jsPsych</a> is an excellent JavaScript library, created by Josh de Leeuw, for designing behavioural experiments that run in a web browser. It provides a framework of flexible plugins for the different kinds of tasks a participant could complete during an experiment, and by assembling these plugins it is possible to create many different types of experiments.</p>
+   <p class="intro">You are welcome to use any of the scripts on this page. Most of them reflect my research background and assess cognitive and perceptual processes. Each one has a <b>demo</b> you can try in your browser and a <b>code</b> folder on GitHub with instructions.</p>
+   <div class="chips">
+{%- for g in scripts.groups %}
+    <a href="#{{ g.name | slugify }}">{{ g.name }}</a>
+{%- endfor %}
+    <a href="#using">Using the scripts</a>
+   </div>
+  </div>
+  <figure class="sketch"><img src="/img/jspsych-logo.jpg" alt="The jsPsych logo" width="400" height="400"></figure>
+ </div>
+</section>
+
+<section class="block units">
+ <div class="wrap">
+{%- for g in scripts.groups %}
+  <div class="unit" id="{{ g.name | slugify }}">
+   <div class="unit-head"><span class="kicker">Scripts</span><h2>{{ g.name }}</h2></div>
+   <ul class="scripts">
+{%- for s in g.scripts %}
+    <li id="{{ s.folder }}">
+     <div class="script-head">
+      <h3><a href="/scripts/{{ s.folder }}/">{{ s.title }}</a></h3>
+      <span class="tag">About {{ s.minutes }} min</span>
+     </div>
+     <div class="script-about">{{ s.about | md | safe }}</div>
+     <div class="script-links">
+      <a class="kind kind-demo" href="/scripts/{{ s.folder }}/">Try the demo</a>
+      <a class="chip" href="{{ site.repo }}/tree/{{ site.branch }}/scripts/{{ s.folder }}">Code and instructions</a>
+     </div>
+    </li>
+{%- endfor %}
+   </ul>
+  </div>
+{%- endfor %}
+ </div>
+</section>
+
+<section class="block tint" id="using">
+ <div class="wrap narrow">
+  <span class="kicker">Using the scripts</span>
+  <h2>Every script works the same way</h2>
+  <p>All of the scripts use <b>jsPsych 8</b>, loaded from a CDN, so there is nothing to install. Download a script's folder from GitHub, open its <code>index.html</code> in a browser, and it runs. (For scripts with sound or video, run a small local web server, such as <code>python -m http.server</code>, because some browsers block media from files opened directly.)</p>
+  <ul class="how">
+   <li><code>settings.js</code> holds the options you are most likely to change, such as the number of trials, timing or response keys. The README in each folder lists them.</li>
+   <li>The task file (for example <code>fds.js</code>) builds the whole task as a jsPsych timeline, so you can add it to your own experiment with a couple of lines.</li>
+   <li><code>index.html</code> runs the task, shows participants a summary of their results, and offers to save the data as a CSV file.</li>
+  </ul>
+  <p class="note"><b>Saving data:</b> the demos only save data to the computer they run on. For a real study, adapt the saving step in <code>index.html</code> to your own setup, whether you run the task locally or on a server (for example JATOS, Pavlovia or Cognition.run).</p>
+ </div>
+</section>
