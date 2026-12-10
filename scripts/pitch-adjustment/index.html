@@ -1,63 +1,84 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8"> 
-    <title>Pitch Adjustment</title>
-    <script src="jspsych-6.0.1/jquery-3.3.1.min.js"></script>
-    <script src="jspsych-6.0.1/jspsych.js"></script>
-    <script src="jspsych-6.0.1/plugins/jspsych-html-keyboard-response.js"></script>
-    <script src="jspsych-6.0.1/plugins/jspsych-html-button-response.js"></script>
-	<script src="pitchadjust.js"></script>
-	
-    <link href="jspsych-6.0.1/css/jspsych.css" rel="stylesheet" type="text/css">
-	<link rel="stylesheet" href="https://www.w3schools.com/lib/w3.css">
-	<link href="jspsych-6.0.1/css/buttons.css" rel="stylesheet" type="text/css">	
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitch Adjustment</title>
 
-  </head>
-  <body>
-    <script>
+<!-- jsPsych 8 and the plugins this task uses, loaded from a CDN (nothing to install) -->
+<script src="https://unpkg.com/jspsych@8.4.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-instructions@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0/dist/index.browser.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
 
+<!-- This task -->
+<script src="settings.js"></script>
+<script src="pitchadjust.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>
+const jsPsych = initJsPsych();
+const pa = createPitchAdjustment(jsPsych, SETTINGS);
 
-//Define Timeline
-var timeline = [];
-
-//Array to store the spoken digits
-var pitchadjust_sounds = return_pitchadjust_folder();
-
-
-//Function to give the option for a local save of the data
-var localSave;
-
-function saveData() {
-	if(localSave == 1) {
-		var identifier = 'PA_'+Math.round(new Date().getTime()/1000)+'.csv';
-		jsPsych.data.get().localSave('csv',identifier);
-		alert("You may now close this tab.");
-	} else {
-		alert("You may now close this tab.");
-		}
-	};	
-
-//Final screen
-var save_data = {
-	type: 'html-button-response',
-	stimulus: '<p>This concludes the task. Would you like to save the data?</p>',
-	choices: ['No','Yes'],
-	on_finish: function(data){
-		localSave = jsPsych.data.get().last(1).values()[0].button_pressed;			
-	}		
+/* ---------------------------------------------------------------------
+   Results summary shown to the participant at the end
+   --------------------------------------------------------------------- */
+const results = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: () => {
+    const r = pa.summary();
+    const cents = (steps) => (isNaN(steps) ? "–" : `${Math.round(steps * r.stepCents)} cents`);
+    const signed = (steps) => (isNaN(steps) ? "–" : `${steps >= 0 ? "+" : "−"}${Math.round(Math.abs(steps) * r.stepCents)} cents`);
+    const rows = r.bySide.map((s) => `<tr><td>${s.side === "below" ? "Below the target" : "Above the target"}</td>
+      <td>${cents(s.absError)}</td><td>${signed(s.signedError)}</td></tr>`).join("");
+    return `<div class="end-box">
+      <h2>Your results</h2>
+      <div class="results">
+        <div>Average error<b>${cents(r.absError)}</b></div>
+        <div>Exact matches<b>${r.exact} of ${r.trials}</b></div>
+      </div>
+      <p>Your <b>average error</b> is how far your final tone was from the target. 100 cents is one semitone
+      (one piano key); each step in this task is about ${Math.round(r.stepCents)} cents.</p>
+      <table class="results-table"><tr><th>Starting tone</th><th>Average error</th><th>Average bias</th></tr>${rows}</table>
+      <p>The <b>bias</b> shows whether you tended to stop short of the target (toward where you started) or overshoot it.
+      A positive bias means you ended above the target on average.</p></div>`;
+  },
+  choices: ["Continue"],
 };
 
-//Push components to experiment timeline
-timeline.push(pitchadjust); //from bds_adaptive.js
-timeline.push(save_data); //final screen asking about data
+/* ---------------------------------------------------------------------
+   Saving the data
+   THIS DEMO SAVES A CSV FILE TO THE PARTICIPANT'S OWN COMPUTER.
+   To run a real study, replace this part with whatever fits your setup,
+   e.g. sending the data to your own server, JATOS, Pavlovia, Cognition.run
+   or another hosting service. See README.md.
+   --------------------------------------------------------------------- */
+const save = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="end-box">
+      <h2>Save your data?</h2>
+      <p>You can download your responses as a CSV file.</p>
+      <div class="researcher-note"><b>Note for researchers:</b> this demo only saves data
+      to the computer it runs on. Adapt the saving step in <code>index.html</code> to your
+      own needs, depending on whether you run the task locally or on a server.</div></div>`,
+  choices: ["No thanks", "Download CSV"],
+  on_finish: (data) => {
+    if (data.response === 1) {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      jsPsych.data.get().filter({ task: "pa-response" }).ignore(["stimulus", "plugin_version", "response"]).localSave("csv", `pitch-adjustment_${stamp}.csv`);
+    }
+  },
+};
 
-//Initialize the Experiment
-jsPsych.init({
-	timeline: timeline,
-	preload_audio: pitchadjust_sounds,
-	on_finish: saveData
-});
-    </script>
-  </body>
+const done = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: '<p class="pa-text">All done. You can close this tab.</p>',
+  choices: [],
+};
+
+jsPsych.run([...pa.timeline, results, save, done]);
+</script>
+</body>
 </html>
