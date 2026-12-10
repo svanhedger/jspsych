@@ -1,45 +1,80 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-  <title>PANAS</title>
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script src="jspsych-6.3.0/jspsych.js"></script>
-  <script src="jspsych-6.3.0/plugins/jspsych-survey-likert.js"></script>
-  <script src="panas.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PANAS</title>
 
-  <link href="jspsych-6.3.0/css/jspsych.css" rel="stylesheet" type="text/css">
+<!-- jsPsych 8 and the plugins this questionnaire uses, loaded from a CDN (nothing to install) -->
+<script src="https://unpkg.com/jspsych@8.4.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-survey-likert@2.2.0/dist/index.browser.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
 
+<!-- This questionnaire -->
+<script src="settings.js"></script>
+<script src="panas.js"></script>
+<link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <script>
+<script>
+const jsPsych = initJsPsych();
+const panas = createPANAS(jsPsych, SETTINGS);
 
-    ////////////////////
-    //Global Variables//
-    ////////////////////
+/* ---------------------------------------------------------------------
+   Results summary shown to the participant at the end
+   --------------------------------------------------------------------- */
+const results = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: () => {
+    const r = panas.summary();
+    return `<div class="end-box">
+      <h2>Your results</h2>
+      <div class="results">
+        <div>Positive affect<b>${r.positive}</b>out of 50</div>
+        <div>Negative affect<b>${r.negative}</b>out of 50</div>
+      </div>
+      <p>Each score adds up 10 words, so it can range from 10 to 50. <b>Positive affect</b> reflects how enthusiastic,
+      active and alert you feel; <b>negative affect</b> reflects distress, such as feeling upset, nervous or irritable.
+      The two are fairly independent: you can be high or low on both.</p>
+      ${/right now/.test(SETTINGS.timeFrame) ? `<p>When Watson et al. (1988) asked about the present moment, average scores were
+      about 30 for positive affect and about 15 for negative affect.</p>` : ""}
+      ${r.missing ? `<p><i>${r.missing} item(s) were left blank and count as 0.</i></p>` : ""}</div>`;
+  },
+  choices: ["Continue"],
+};
 
-    //Define timeline
-    var timeline = []; //specify the jsPsych timeline to which all trials/blocks are pushed
+/* ---------------------------------------------------------------------
+   Saving the data
+   THIS DEMO SAVES A CSV FILE TO THE PARTICIPANT'S OWN COMPUTER.
+   To run a real study, replace this part with whatever fits your setup,
+   e.g. sending the data to your own server, JATOS, Pavlovia, Cognition.run
+   or another hosting service. See README.md.
+   --------------------------------------------------------------------- */
+const save = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="end-box">
+      <h2>Save your data?</h2>
+      <p>You can download your responses as a CSV file.</p>
+      <div class="researcher-note"><b>Note for researchers:</b> this demo only saves data
+      to the computer it runs on. Adapt the saving step in <code>index.html</code> to your
+      own needs, depending on whether you run the questionnaire locally or on a server.</div></div>`,
+  choices: ["No thanks", "Download CSV"],
+  on_finish: (data) => {
+    if (data.response === 1) {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      jsPsych.data.get().filter({ task: "panas" }).ignore(["stimulus", "plugin_version", "response", "question_order"]).localSave("csv", `panas_${stamp}.csv`);
+    }
+  },
+};
 
-    //Participant Identifier
-    var identifier = jsPsych.randomization.randomID(15); //random alphanumeric string for ID
-    jsPsych.data.addProperties({
-      participant: identifier,
-      expt: 'PANAS'
-    }); //add participant ID to data output
+const done = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: '<p class="panas-text">All done. You can close this tab.</p>',
+  choices: [],
+};
 
-timeline.push(panas); //loaded from panas.js
-
-    //Initialize the experiment
-    jsPsych.init({
-      timeline: timeline,
-      on_finish: function() {
-        var csvname = identifier + '.csv';
-        jsPsych.data.get().localSave('csv', csvname);
-      }
-    });
-  </script>
+jsPsych.run([...panas.timeline, results, save, done]);
+</script>
 </body>
-
 </html>
