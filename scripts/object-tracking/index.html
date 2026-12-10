@@ -1,144 +1,80 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>MOT</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiple Object Tracking</title>
 
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.1/jquery.min.js"></script>
-<script src="jspsych-6.1.0/jspsych.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-image-keyboard-response.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-video-keyboard-response.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-call-function.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-audio-button-response.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-html-keyboard-response.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-html-button-response.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-survey-multi-choice.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-survey-text.js"></script>
-<script src="jspsych-6.1.0/plugins/jspsych-fullscreen.js"></script>
+<!-- jsPsych 8 and the plugins this task uses, loaded from a CDN (nothing to install) -->
+<script src="https://unpkg.com/jspsych@8.4.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-video-keyboard-response@2.2.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-fullscreen@2.1.0/dist/index.browser.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
+
+<!-- This task -->
+<script src="settings.js"></script>
+<script src="trials.js"></script>
 <script src="mot.js"></script>
-
-
-<link href="jspsych-6.1.0/css/jspsych.css" rel="stylesheet" type="text/css">
-
+<link rel="stylesheet" href="style.css">
 </head>
-
-<style>
-body {
-    background-color: gray;
-}
-
-div.wrapper {
-            width: 95%;
-            height:50px;
-			position: absolute;
-			left: 0%;
-			top: 0%
-        }
-
-        input[type="text"] {
-             display: block;
-             margin : 0 auto;
-        }
-
-input.mot {
-    border: 3px solid #FF0000;
-    width: 200px;
-    padding: 5px;
-    font-size: 14px;
-	color: #FF0000;
-}
-
-
-#myInput::-webkit-input-placeholder {
-
- border-style:solid;
-border-width:medium;
-}
-#myInput:-moz-placeholder {
- border-style:solid;
-border-width:medium;
-}
-#myInput:-ms-input-placeholder {
- border-style:solid;
-border-width:medium;
-}
-
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type=number] {
-  -moz-appearance: textfield;
-}
-
-		
-</style>	
-
-
 <body>
-
 <script>
+const jsPsych = initJsPsych();
+const mot = createMOT(jsPsych, SETTINGS, MOT_PRACTICE, MOT_TWO_TARGETS, MOT_THREE_TARGETS);
 
-
-//Define Timeline
-var timeline = [];
-
-
-//Function to give the option for a local save of the data
-var localSave;
-
-function saveData() {
-	if(localSave == 1) {
-		var identifier = 'MOT_'+Math.round(new Date().getTime()/1000)+'.csv';
-		jsPsych.data.get().localSave('csv',identifier);
-		alert("You may now close this tab.");
-	} else {
-		alert("You may now close this tab.");
-		}
-	};	
-
-//Final screen
-var save_data = {
-	type: 'html-button-response',
-	stimulus: '<p>This concludes the task. Would you like to save the data?</p>',
-	choices: ['No','Yes'],
-	on_finish: function(data){
-		localSave = jsPsych.data.get().last(1).values()[0].button_pressed;			
-	}		
+/* ---------------------------------------------------------------------
+   Results summary shown to the participant at the end
+   --------------------------------------------------------------------- */
+const results = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: () => {
+    const r = mot.summary();
+    const pct = (x) => (isNaN(x) ? "–" : `${Math.round(100 * x)}%`);
+    const cards = r.byLoad.map((x) => `<div>Tracking ${x.targets} targets<b>${x.allCorrect} of ${x.trials}</b> trials all correct</div>`).join("");
+    const rows = r.byLoad.map((x) => `<tr><td>${x.targets}</td><td>${pct(x.found)}</td><td>${(x.meanRT / 1000).toFixed(1)} s</td></tr>`).join("");
+    return `<div class="end-box">
+      <h2>Your results</h2>
+      <div class="results">${cards}</div>
+      <table class="results-table"><tr><th>Targets</th><th>Targets found</th><th>Time to answer</th></tr>${rows}</table>
+      <p>Tracking gets harder as the number of targets goes up. Most people find nearly all targets with 2,
+      and make more mistakes with 3.</p></div>`;
+  },
+  choices: ["Continue"],
 };
 
-//Push components to experiment timeline
-//1. Fullscreen
-timeline.push({
-  type: 'fullscreen',
-  fullscreen_mode: true,
-  message:'<div style="font-family: arial; size: 16px;"><p>Welcome to the study.</p><p><b>It is important that this study be run in fullscreen mode.</b></p><p>Press the button below to enter fullscreen mode and continue.</p></div>',
-});
+/* ---------------------------------------------------------------------
+   Saving the data
+   THIS DEMO SAVES A CSV FILE TO THE PARTICIPANT'S OWN COMPUTER.
+   To run a real study, replace this part with whatever fits your setup,
+   e.g. sending the data to your own server, JATOS, Pavlovia, Cognition.run
+   or another hosting service. See README.md.
+   --------------------------------------------------------------------- */
+const save = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="end-box">
+      <h2>Save your data?</h2>
+      <p>You can download your responses as a CSV file.</p>
+      <div class="researcher-note"><b>Note for researchers:</b> this demo only saves data
+      to the computer it runs on. Adapt the saving step in <code>index.html</code> to your
+      own needs, depending on whether you run the task locally or on a server.</div></div>`,
+  choices: ["No thanks", "Download CSV"],
+  on_finish: (data) => {
+    if (data.response === 1) {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      jsPsych.data.get().filter({ task: "mot-response" }).ignore(["stimulus", "plugin_version", "response"]).localSave("csv", `object-tracking_${stamp}.csv`);
+    }
+  },
+};
 
-//2.Main Task
-timeline.push(mot); //from mot.js
+const done = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: '<div class="end-box"><p>All done. You can close this tab.</p></div>',
+  choices: [],
+};
 
-//3.Save Data
-timeline.push(save_data); //final screen asking about data
-
-//4.Media Preload
-
-//Array to store the video files
-var mot_vid = return_motvid_folder();
-
-//Array to store the images
-var mot_img = return_motimg_folder();
-
-
-//Initialize the Experiment
-jsPsych.init({
-	timeline: timeline,
-	preload_video: mot_vid,
-	preload_images: mot_img,
-	on_finish: saveData
-});
-
+jsPsych.run([...mot.timeline, results, save, done]);
 </script>
+</body>
+</html>
