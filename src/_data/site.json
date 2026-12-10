@@ -1,0 +1,12 @@
+{
+  "name": "jsPsych Scripts",
+  "url": "https://svanhedger.github.io/jspsych",
+  "repo": "https://github.com/svanhedger/jspsych",
+  "branch": "master",
+  "description": "Free jsPsych 8 scripts for web-based behavioural testing: working memory, attention, reasoning, hearing and mood.",
+  "nav": [
+    {"text": "Home", "url": "https://svanhedger.github.io/", "external": true},
+    {"text": "Resources", "url": "https://svanhedger.github.io/resources/", "external": true},
+    {"text": "jsPsych Scripts", "url": "/"}
+  ]
+}
