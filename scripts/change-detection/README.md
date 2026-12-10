@@ -1,6 +1,6 @@
 # Change Detection
 
-A visual working memory task with coloured squares, similar to the paradigm used by Luck & Vogel (1997) and the Awh and Vogel labs. A display of coloured squares flashes up briefly. After a short delay, one square comes back, and the participant decides whether it is the **same** colour as before or **different**.
+A visual working memory task with coloured squares, similar to the paradigm used by Luck & Vogel (1997). It started as a jsPsych version of the Matlab task shared on the [Awh/Vogel lab GitHub page](https://github.com/AwhVogelLab/change-detection-task); thank you to the Awh/Vogel lab for posting the source code. A display of coloured squares flashes up briefly. After a short delay, one square comes back, and the participant decides whether it is the **same** colour as before or **different**.
 
 - **Try it:** <https://svanhedger.github.io/jspsych/scripts/change-detection/>
 - **Takes:** about 15 minutes (6 practice trials, then 4 blocks of 48 trials)

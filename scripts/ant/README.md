@@ -1,6 +1,6 @@
 # Attention Network Test (ANT)
 
-The ANT (Fan et al., 2002) combines warning cues with a flanker task to measure three attention networks. On each trial, a row of arrows appears above or below a central +, and the participant presses the arrow key that matches the **middle** arrow. Before the arrows, one or two asterisks may flash.
+The ANT (Fan et al., 2002; this version follows Berman et al., 2008) combines warning cues with a flanker task to measure three attention networks. On each trial, a row of arrows appears above or below a central +, and the participant presses the arrow key that matches the **middle** arrow. Before the arrows, one or two asterisks may flash.
 
 - **Try it:** <https://svanhedger.github.io/jspsych/scripts/ant/>
 - **Takes:** about 20 minutes (24 practice trials, then 3 blocks of 96)
@@ -64,7 +64,10 @@ The saved CSV has one row per trial:
 - `style.css` controls how the task looks
 - `img/` has the cue and arrow pictures
 
-## Reference
+## References
+
+Berman, M. G., Jonides, J., & Kaplan, S. (2008). The cognitive benefits of interacting with nature. *Psychological Science, 19*, 1207–1212.
+
 
 Fan, J., McCandliss, B. D., Sommer, T., Raz, A., & Posner, M. I. (2002). Testing the efficiency and independence of attentional networks. *Journal of Cognitive Neuroscience, 14*, 340–347.
 
