@@ -1,60 +1,81 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Digit Span</title>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-<script src="jspsych-6.3.0/jspsych.js"></script>
-<script src="jspsych-6.3.0/plugins/jspsych-audio-keyboard-response.js"></script>
-<script src="jspsych-6.3.0/plugins/jspsych-html-button-response.js"></script>
-<script src="jspsych-6.3.0/plugins/jspsych-html-keyboard-response.js"></script>
-<script src="jspsych-6.3.0/plugins/jspsych-call-function.js"></script>
-<script src="jspsych-6.3.0/plugins/jspsych-preload.js"></script>
-<script src="bds_adaptive.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backward Digit Span</title>
 
-<link href="jspsych-6.3.0/css/jspsych.css" rel="stylesheet" type="text/css">
-<link href="jspsych-6.3.0/css/bds-style.css" rel="stylesheet" type="text/css">
+<!-- jsPsych 8 and the plugins this task uses, loaded from a CDN (nothing to install) -->
+<script src="https://unpkg.com/jspsych@8.4.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-html-button-response@2.1.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-audio-keyboard-response@2.2.0/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-audio-button-response@2.1.1/dist/index.browser.min.js"></script>
+<script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0/dist/index.browser.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
 
+<!-- This task -->
+<script src="settings.js"></script>
+<script src="bds.js"></script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <script>
+const jsPsych = initJsPsych();
+const bds = createBackwardDigitSpan(jsPsych, SETTINGS);
 
-//Define Timeline
-var timeline = [];
-
-
-//Function to give the option for a local save of the data
-var localSave;
-
-function saveData() {
-	if(localSave == 1) {
-		var identifier = 'BDS_'+Math.round(new Date().getTime()/1000)+'.csv';
-		jsPsych.data.get().localSave('csv',identifier);
-		alert("You may now close this tab.");
-	} else {
-		alert("You may now close this tab.");
-		}
-	};
-
-//Final screen
-var save_data = {
-	type: 'html-button-response',
-	stimulus: '<p>This concludes the task. Would you like to save the data?</p>',
-	choices: ['No','Yes'],
-	on_finish: function(data){
-		localSave = jsPsych.data.get().last(1).values()[0].response;
-	}
+/* ---------------------------------------------------------------------
+   Results summary shown to the participant at the end
+   --------------------------------------------------------------------- */
+const results = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: () => {
+    const r = bds.summary();
+    return `<div class="end-box">
+      <h2>Your results</h2>
+      <div class="results">
+        <div>Longest span recalled correctly<b>${r.longestCorrect}</b></div>
+        <div>Trials correct<b>${r.correct} of ${r.trials}</b></div>
+        <div>Average span<b>${r.meanSpan.toFixed(1)}</b></div>
+      </div>
+      <p>A typical adult backward span is around 4 or 5 digits, a little shorter than
+      forward span because you have to hold the digits and reorder them. Scores vary from
+      day to day with attention, fatigue and practice.</p></div>`;
+  },
+  choices: ["Continue"],
 };
 
-//Push components to experiment timeline
-timeline.push(bds_adaptive); //from bds_adaptive.js
-timeline.push(save_data); //final screen asking about data
+/* ---------------------------------------------------------------------
+   Saving the data
+   THIS DEMO SAVES A CSV FILE TO THE PARTICIPANT'S OWN COMPUTER.
+   To run a real study, replace this part with whatever fits your setup,
+   e.g. sending the data to your own server, JATOS, Pavlovia, Cognition.run
+   or another hosting service. See README.md.
+   --------------------------------------------------------------------- */
+const save = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: `<div class="end-box">
+      <h2>Save your data?</h2>
+      <p>You can download your responses as a CSV file.</p>
+      <div class="researcher-note"><b>Note for researchers:</b> this demo only saves data
+      to the computer it runs on. Adapt the saving step in <code>index.html</code> to your
+      own needs, depending on whether you run the task locally or on a server.</div></div>`,
+  choices: ["No thanks", "Download CSV"],
+  on_finish: (data) => {
+    if (data.response === 1) {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      jsPsych.data.get().filter({ task: "bds-response" }).ignore(["stimulus", "plugin_version"]).localSave("csv", `backward-digit-span_${stamp}.csv`);
+    }
+  },
+};
 
-//Initialize the Experiment
-jsPsych.init({
-	timeline: timeline,
-	on_finish: saveData
-});
+const done = {
+  type: jsPsychHtmlButtonResponse,
+  stimulus: '<p class="bds-text">All done. You can close this tab.</p>',
+  choices: [],
+};
 
+jsPsych.run([...bds.timeline, results, save, done]);
 </script>
 </body>
 </html>
