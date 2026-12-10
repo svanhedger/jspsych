@@ -1,0 +1,23 @@
+/* Forward Digit Span: look of the task */
+body { background: #fff; }
+.jspsych-display-element { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #222; }
+.fds-text { max-width: 640px; margin: 0 auto; font-size: 20px; line-height: 1.5; }
+.fds-text h1 { font-size: 32px; margin-bottom: 0.5em; }
+.fds-digit { font-size: 80px; font-weight: 700; margin: 0; }
+.jspsych-btn { font-family: inherit; font-size: 18px; padding: 10px 24px; border-radius: 999px; border: 2px solid #0c0249; background: #fff; color: #0c0249; }
+.jspsych-btn:hover { background: #0c0249; color: #fff; }
+.fds-keypad { width: min(360px, 90vw); margin: 0 auto; font-size: 20px; }
+.fds-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+.fds-key { aspect-ratio: 1; font-size: 36px; font-weight: 700; border: 2px solid #222; border-radius: 14px; background: #fff; cursor: pointer; }
+.fds-key:hover { background: #f0eef8; }
+.fds-key:active { background: #ccc; }
+.fds-answer { min-height: 1.5em; font-size: 32px; font-weight: 700; letter-spacing: 0.15em; color: #0c0249; margin: 8px 0; }
+.fds-clear { font-size: 16px; padding: 6px 18px; border: 1px solid #999; border-radius: 999px; background: #fff; cursor: pointer; }
+.fds-hint { font-size: 15px; color: #666; }
+/* end screens */
+.end-box { max-width: 640px; margin: 0 auto; text-align: left; font-size: 18px; line-height: 1.5; }
+.end-box h2 { text-align: center; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 20px 0; }
+.results div { border: 1px solid #ddd; border-left: 4px solid #e31838; padding: 10px 14px; }
+.results b { display: block; font-size: 28px; color: #0c0249; }
+.researcher-note { margin-top: 24px; padding: 12px 16px; background: #f6f3f4; border: 1px dashed #999; font-size: 15px; }
