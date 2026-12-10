@@ -136,7 +136,10 @@ function createBackwardDigitSpan(jsPsych, S) {
         b.addEventListener("click", () => { response.push(Number(b.dataset.digit)); show(); }));
       document.querySelector(".bds-clear").addEventListener("click", () => { response = []; show(); });
       // Enter submits, like the Done button
+      // stop listening once this screen is gone (e.g. after clicking the button)
+      const here = document.querySelector("#jspsych-html-button-response-btngroup");
       const onKey = (e) => {
+        if (!here.isConnected) { document.removeEventListener("keydown", onKey); return; }
         if (e.key === "Enter") { document.removeEventListener("keydown", onKey); document.querySelector("#jspsych-html-button-response-btngroup button").click(); }
       };
       document.addEventListener("keydown", onKey);

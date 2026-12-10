@@ -175,7 +175,10 @@ function createReadingSpan(jsPsych, S, practiceSentences, mainSentences) {
       document.querySelectorAll(".rs-key").forEach((b) => b.addEventListener("click", () => add(b.dataset.letter)));
       document.querySelector(".rs-skip").addEventListener("click", () => add("_"));
       document.querySelector(".rs-back").addEventListener("click", () => { response.pop(); show(); });
+      // stop listening once this screen is gone (e.g. after clicking the button)
+      const here = document.querySelector("#jspsych-html-button-response-btngroup");
       const onKey = (e) => {
+        if (!here.isConnected) { document.removeEventListener("keydown", onKey); return; }
         const k = e.key.toUpperCase();
         if (e.key === "Enter") { document.removeEventListener("keydown", onKey); document.querySelector("#jspsych-html-button-response-btngroup button").click(); }
         else if (e.key === "Backspace") { response.pop(); show(); }

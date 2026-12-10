@@ -56,7 +56,10 @@ function createMOT(jsPsych, S, practice, two, three) {
         update();
       };
       document.querySelectorAll(".mot-num").forEach((b) => b.addEventListener("click", () => toggle(Number(b.dataset.n))));
+      // stop listening once this screen is gone (e.g. after clicking the button)
+      const here = document.querySelector("#jspsych-html-button-response-btngroup");
       const onKey = (e) => {
+        if (!here.isConnected) { document.removeEventListener("keydown", onKey); return; }
         if (/^[1-8]$/.test(e.key)) toggle(Number(e.key));
         else if (e.key === "Enter" && !submit.disabled) { document.removeEventListener("keydown", onKey); submit.click(); }
       };

@@ -102,7 +102,10 @@ function createSimon(jsPsych, S) {
         show();
       }));
       document.querySelector(".sm-clear").addEventListener("click", () => { response = []; show(); });
+      // stop listening once this screen is gone (e.g. after clicking the button)
+      const here = document.querySelector("#jspsych-html-button-response-btngroup");
       const onKey = (e) => {
+        if (!here.isConnected) { document.removeEventListener("keydown", onKey); return; }
         if (e.key === "Enter") { document.removeEventListener("keydown", onKey); document.querySelector("#jspsych-html-button-response-btngroup button").click(); }
       };
       document.addEventListener("keydown", onKey);
