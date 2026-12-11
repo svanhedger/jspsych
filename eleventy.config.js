@@ -3,7 +3,7 @@ import { load as yamlLoad } from "js-yaml";
 import markdownIt from "markdown-it";
 import fs from "node:fs";
 
-const md = markdownIt({ html: false, typographer: true });
+const md = markdownIt({ html: true, typographer: true });
 
 // The site lives at svanhedger.github.io/jspsych/. The preview build (PREVIEW=1) uses "/" instead.
 const PREFIX = process.env.PREVIEW ? "/" : "/jspsych/";
